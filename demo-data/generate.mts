@@ -211,7 +211,30 @@ function generate(version: 1 | 2): Record<string, Row[]> {
   };
 }
 
+/** Stress file (not committed): 300 columns x 5,000 rows of mixed types. Run with --stress. */
+function wide(r: Rng): Row[] {
+  const kinds = ['int', 'dec', 'date', 'code', 'text', 'flag'] as const;
+  return Array.from({ length: 5000 }, (_, i) => {
+    const row: Row = { row_id: String(i + 1) };
+    for (let c = 1; c < 300; c++) {
+      const k = kinds[c % kinds.length];
+      row[`attr_${String(c).padStart(3, '0')}_${k}`] =
+        r.chance(0.05) ? '' : k === 'int' ? String(r.int(0, 99999)) : k === 'dec' ? (r.next() * 1000).toFixed(2)
+          : k === 'date' ? isoDate(dateBetween(r, '2020-01-01', '2026-10-31')) : k === 'code' ? r.pick(['A', 'B', 'C', 'D'])
+            : k === 'flag' ? r.pick(['Y', 'N']) : `value ${r.int(1, 500)}`;
+    }
+    return row;
+  });
+}
+
 const root = join(dirname(fileURLToPath(import.meta.url)), 'retail-accounts');
+if (process.argv.includes('--stress')) {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), 'stress');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'wide.csv'), toCsv(wide(makeRng(909))));
+  console.log('stress/wide.csv: 5000 rows, 300 columns');
+  process.exit(0);
+}
 for (const version of [1, 2] as const) {
   const dir = join(root, `v${version}`);
   mkdirSync(dir, { recursive: true });

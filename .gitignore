@@ -6,6 +6,9 @@
 docs/
 .claude/
 
+# --- Generated stress data (npm run demo-data -- --stress) ---
+demo-data/stress/
+
 # --- Node / build ---
 node_modules/
 dist/

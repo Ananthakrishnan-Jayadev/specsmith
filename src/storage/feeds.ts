@@ -48,6 +48,17 @@ export class FeedRepo {
     return getJson<FileSpec>(this.kv, specKey(feedId, fileName));
   }
 
+  /** Removes SpecSmith's saved data for a feed. Never touches Confluence or Jira. */
+  async delete(feedId: string): Promise<void> {
+    const meta = await this.get(feedId);
+    if (!meta) return;
+    for (const f of meta.files) await this.deleteFile(feedId, f);
+    const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
+    await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
+    await this.kv.delete(feedKey(feedId));
+    // shortcut: run log entries (run:<id>:*) are left behind; small and PII-free. Clean up if storage use matters.
+  }
+
   deleteFile(feedId: string, fileName: string): Promise<void> {
     return deleteJson(this.kv, specKey(feedId, fileName));
   }

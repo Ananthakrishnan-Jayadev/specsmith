@@ -62,6 +62,7 @@ export type SpecSmithApi = {
   getAppInfo: () => AppInfo;
   listSpaces: () => Targets;
   listFeeds: () => FeedMeta[];
+  deleteFeed: (p: { feedId: string }) => { ok: true };
   getFeed: (p: { feedId: string }) => { meta: FeedMeta; files: FileSpec[] };
   saveFeed: (p: { feedId: string | null; name: string; fileNames: string[]; relationships: Relationship[] }) => FeedMeta;
   saveFile: (p: { feedId: string; spec: FileSpec }) => { ok: true };

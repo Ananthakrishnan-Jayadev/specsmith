@@ -90,7 +90,7 @@ label.button { display: inline-block; }
 .chip { border: 1px solid var(--ss-border); background: var(--ss-surface); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; color: var(--ss-text); }
 .chip-on { background: var(--ds-background-selected, #e9f2ff); border-color: var(--ss-brand); }
 .legend { font-size: 12px; margin-left: 8px; }
-.grid-wrap { overflow-x: auto; border: 1px solid var(--ss-border); border-radius: 6px; max-height: 70vh; }
+.grid-wrap { overflow-x: auto; border: 1px solid var(--ss-border); border-radius: 6px; max-height: 640px; } /* not vh: Forge sizes the iframe to its content, so vh feeds back into itself */
 .grid { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
 .grid th { position: sticky; top: 0; background: var(--ss-surface); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--ss-border); white-space: nowrap; z-index: 1; }
 .grid td { padding: 2px 4px; border-bottom: 1px solid var(--ss-border); vertical-align: top; }
@@ -150,3 +150,6 @@ td.profile .samples { overflow-wrap: anywhere; }
 .erd summary { cursor: pointer; font-size: 13px; color: var(--ss-muted); }
 .erd-canvas { overflow-x: auto; border: 1px solid var(--ss-border); border-radius: 6px; margin-top: 8px; background: #ffffff; }
 .erd-canvas svg { display: block; }
+
+.chip-danger { border-color: var(--ss-danger); color: var(--ss-danger); }
+.feed-header .chip { align-self: flex-end; }

@@ -63,3 +63,19 @@ describe('FeedRepo', () => {
     expect(newFeedId()).not.toBe(newFeedId());
   });
 });
+
+describe('FeedRepo.delete', () => {
+  it('removes the feed, its file specs and its index entry, and nothing else', async () => {
+    const kv = new MemoryKV();
+    const repo = new FeedRepo(kv);
+    const spec = { fileName: 'a.csv' } as unknown as Parameters<FeedRepo['putFile']>[1];
+    await repo.put({ feedId: 'a', name: 'A', createdAt: '1', updatedAt: '1', files: ['a.csv'] });
+    await repo.put({ feedId: 'b', name: 'B', createdAt: '1', updatedAt: '1', files: ['a.csv'] });
+    await repo.putFile('a', spec);
+    await repo.putFile('b', spec);
+    await repo.delete('a');
+    expect((await repo.list()).map((f) => f.feedId)).toEqual(['b']);
+    expect([...kv.data.keys()].some((k) => k.startsWith('feed:a'))).toBe(false);
+    expect(await repo.getFile('b', 'a.csv')).toEqual(spec);
+  });
+});

@@ -6,7 +6,7 @@ import { spikeConfluence } from '../spikes/confluence';
 import { spikeJira } from '../spikes/jira';
 import { spikeStorage } from '../spikes/storage';
 import { queueStatus, startQueueSpike } from '../spikes/queue';
-import { getFeed, listFeeds, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
+import { deleteFeed, getFeed, listFeeds, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
 
 const accountOf = (context: Record<string, unknown>): string | null =>
   typeof context['accountId'] === 'string' ? context['accountId'] : null;
@@ -23,6 +23,7 @@ export const handler = makeResolver<SpecSmithApi>({
   listTargets: () => listTargets(),
   listSpaces: () => listTargets(),
   listFeeds: () => listFeeds(),
+  deleteFeed: ({ payload }) => deleteFeed(payload),
   getFeed: ({ payload }) => getFeed(payload),
   saveFeed: ({ payload }) => saveFeed(payload),
   saveFile: ({ payload }) => saveFile(payload),

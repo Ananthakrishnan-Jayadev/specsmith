@@ -50,6 +50,11 @@ export async function saveFile(p: { feedId: string; spec: FileSpec }): Promise<{
   return { ok: true };
 }
 
+export async function deleteFeed(p: { feedId: string }): Promise<{ ok: true }> {
+  await repo().delete(p.feedId);
+  return { ok: true };
+}
+
 export async function listFeeds(): Promise<FeedMeta[]> {
   return repo().list();
 }
@@ -61,6 +66,9 @@ export async function getFeed(p: { feedId: string }): Promise<{ meta: FeedMeta; 
   return { meta, files: await r.getFiles(meta) };
 }
 
+// shortcut: publishes inside one resolver call (~1 s per page, ~1.3 s per attachment; 2 pages + 6 attachments
+// measured at 10.8 s). Feeds over ~12 files risk the resolver time limit; move to the async queue (spike S5) then.
+// A timed-out run self-heals on the next publish: pages are re-adopted by owner property, attachments upsert by name.
 export async function publishFeed(
   p: { feedId: string; spaceKey: string; dryRun: boolean },
   ctx: { accountId: string | null; siteUrl: string | null },

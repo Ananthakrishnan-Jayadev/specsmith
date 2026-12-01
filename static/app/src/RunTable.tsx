@@ -21,6 +21,6 @@ export function RunTable({ run, label = 'Target' }: { run: RunRecord; label?: st
 }
 
 export const runSummary = (run: RunRecord) =>
-  Object.entries(run.counts).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(' · ');
+  [...Object.entries(run.counts).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`), `${((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000).toFixed(1)} s`].join(' · ');
 
 export const runKindLabel = (run: RunRecord) => (run.kind === 'plan-stories' ? 'Jira stories' : 'Confluence spec');

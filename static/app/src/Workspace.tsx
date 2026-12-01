@@ -73,6 +73,23 @@ export function Workspace() {
     }
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteFeed = async () => {
+    if (!feed) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setConfirmDelete(false);
+    try {
+      await api('deleteFeed', { feedId: feed.feedId });
+      setFeed(null); // the specs stay on screen as an unsaved feed
+      setSavedFeeds(await api('listFeeds'));
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   /** After a run, reload feed metadata (published links, locked space/project). */
   const afterRun = () => {
     setRunsVersion((v) => v + 1);
@@ -152,6 +169,12 @@ export function Workspace() {
           </label>
         )}
         {feed && <span className="muted saved-note">Saved as {feed.feedId}{feed.confluence?.parent ? ` · published to ${feed.confluence.spaceKey}` : ''}</span>}
+        {feed && (
+          <button type="button" className={`chip ${confirmDelete ? 'chip-danger' : ''}`} onClick={() => void deleteFeed()} onBlur={() => setConfirmDelete(false)}
+            title="Deletes SpecSmith's saved copy only. Confluence pages and Jira issues are not touched.">
+            {confirmDelete ? 'Click again to delete' : 'Delete saved feed'}
+          </button>
+        )}
       </div>
       {loadError && <p className="status-error">{loadError}</p>}
 

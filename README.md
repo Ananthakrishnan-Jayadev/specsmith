@@ -127,6 +127,8 @@ SpecSmith owns only the summary and description of the issues it creates. Status
 
 Publishing again with no changes skips every page. If someone edits a generated page directly in Confluence, SpecSmith refuses to overwrite it and tells you which page changed.
 
+Calls to Confluence and Jira are retried automatically on rate limits (HTTP 429) and temporary server errors (5xx). Creates are never retried after a 5xx, so a retry can't make a duplicate page or issue. **Delete saved feed** removes SpecSmith's stored copy of a feed; it never deletes Confluence pages or Jira issues.
+
 On the published pages, **yellow** means TBD, **grey** means derived by rules and not yet confirmed by a person, **purple** means an AI suggestion a reviewer accepted, and **no colour** means set by a person or by configuration.
 
 ## Demo data
