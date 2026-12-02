@@ -9,6 +9,7 @@
 import type { FileSpec } from '../domain/spec';
 import type { FeedMeta, RunRecord } from '../domain/feed';
 import type { Suggestion } from '../domain/suggestion';
+import type { TestWording } from '../domain/test-plan';
 import type { KV } from './kv';
 import { deleteJson, getJson, putJson } from './chunked';
 
@@ -55,6 +56,7 @@ export class FeedRepo {
     if (!meta) return;
     for (const f of meta.files) await this.deleteFile(feedId, f);
     await deleteJson(this.kv, `feed:${feedId}:suggestions`);
+    await deleteJson(this.kv, `feed:${feedId}:wording`);
     const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
     await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
     await this.kv.delete(feedKey(feedId));
@@ -67,6 +69,14 @@ export class FeedRepo {
 
   putSuggestions(feedId: string, list: Suggestion[]): Promise<void> {
     return putJson(this.kv, `feed:${feedId}:suggestions`, list);
+  }
+
+  async getWording(feedId: string): Promise<Record<string, TestWording>> {
+    return (await getJson<Record<string, TestWording>>(this.kv, `feed:${feedId}:wording`)) ?? {};
+  }
+
+  putWording(feedId: string, w: Record<string, TestWording>): Promise<void> {
+    return putJson(this.kv, `feed:${feedId}:wording`, w);
   }
 
   deleteFile(feedId: string, fileName: string): Promise<void> {

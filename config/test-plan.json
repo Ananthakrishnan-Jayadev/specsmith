@@ -1,0 +1,5 @@
+{
+  "$comment": "Test plan (F10). jiraIssues: 'none' or 'per-table' (one test issue per table under the feed Epic, listing its checks).",
+  "jiraIssues": "per-table",
+  "maxChecksPerIssue": 40
+}

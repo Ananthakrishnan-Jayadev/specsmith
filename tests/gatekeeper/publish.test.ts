@@ -165,3 +165,18 @@ describe('pages owned by another feed', () => {
     expect(r.rows[0]?.message).toMatch(/belongs to another SpecSmith feed \(id other\)/);
   });
 });
+
+describe('extra child pages (test plan, change report)', () => {
+  it('creates them under the parent, keeps their links and skips them when unchanged', async () => {
+    const c = new FakeConfluence();
+    const withPlan = (links?: ConfluenceLinks, body = '<p>plan</p>'): PublishInput => ({ ...input(links), extraPages: [{ key: '__test-plan__', title: 'Retail: Test Plan', body }] });
+    const first = await publishSpecPages(c, withPlan(), { dryRun: false });
+    expect(first.rows.map((r) => [r.target, r.status])).toContainEqual(['Retail: Test Plan', 'created']);
+    const link = first.links?.pages['__test-plan__'];
+    expect(c.pages.get(link?.pageId ?? '')?.parentId).toBe(first.links?.parent?.pageId);
+    const again = await publishSpecPages(c, withPlan(first.links ?? undefined), { dryRun: false });
+    expect(statuses(again.rows)).toEqual(['skipped', 'skipped', 'skipped', 'skipped']);
+    const changed = await publishSpecPages(c, withPlan(again.links ?? undefined, '<p>plan v2</p>'), { dryRun: false });
+    expect(changed.rows.find((r) => r.target === 'Retail: Test Plan')?.status).toBe('updated');
+  });
+});

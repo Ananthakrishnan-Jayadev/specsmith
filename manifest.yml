@@ -43,6 +43,15 @@ modules:
       actions:
         - get-feed-columns
         - save-suggestions
+    - key: specsmith-test-designer
+      name: SpecSmith Test Designer
+      description: Writes readable titles, steps and expected results for the data checks SpecSmith's rules chose. Wording waits for human review.
+      prompt: resource:prompts;test-designer.md
+      conversationStarters:
+        - Word the test checks of my SpecSmith feed
+      actions:
+        - get-test-checks
+        - save-test-wording
   rovo:mcp:
     - key: specsmith-mcp
       name: SpecSmith
@@ -90,6 +99,37 @@ modules:
           type: string
           required: true
           description: 'JSON array of {"file","column","field","value","evidence"}'
+    - key: get-test-checks
+      name: Get SpecSmith test checks
+      function: agentChecks
+      actionVerb: GET
+      description: >
+        Returns the data checks SpecSmith's rules chose for a feed (checkId, type, table,
+        column, expected value). The agent only words them; it cannot add or change checks.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID shown in the app
+    - key: save-test-wording
+      name: Save SpecSmith test wording
+      function: agentWording
+      actionVerb: CREATE
+      description: >
+        Saves test wording as PENDING for human review. Code checks every item matches a real
+        checkId and quotes its expected value exactly. Nothing is written to Confluence or Jira.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID
+        wording:
+          title: Wording
+          type: string
+          required: true
+          description: 'JSON array of {"checkId","title","steps":[...],"expected"}'
     - key: ping
       name: Ping SpecSmith
       function: pingFunction
@@ -117,6 +157,10 @@ modules:
       handler: index.getFeedColumns
     - key: agentSave
       handler: index.saveSuggestions
+    - key: agentChecks
+      handler: index.getTestChecks
+    - key: agentWording
+      handler: index.saveTestWording
     - key: resolver
       handler: index.handler
 permissions:

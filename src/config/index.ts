@@ -8,6 +8,7 @@ import piiJson from '../../config/pii.json';
 import lintJson from '../../config/lint.json';
 import storyJson from '../../config/story-templates.json';
 import maskingJson from '../../config/masking-policy.json';
+import testPlanJson from '../../config/test-plan.json';
 import type { PiiClass, Severity } from '../domain/spec';
 import type { ValueSignals } from '../domain/profile';
 
@@ -75,6 +76,13 @@ export interface MaskingConfig {
   policies: Record<string, Record<string, string>>;
 }
 
+export interface TestPlanConfig {
+  /** Jira test issues under the Epic: none, or one per table. */
+  jiraIssues: 'none' | 'per-table';
+  /** Max checks listed in one Jira test issue's acceptance criteria. */
+  maxChecksPerIssue: number;
+}
+
 export interface RulesConfig {
   types: TypesConfig;
   naming: NamingConfig;
@@ -82,6 +90,7 @@ export interface RulesConfig {
   lint: LintConfig;
   stories: StoryTemplatesConfig;
   masking: MaskingConfig;
+  testPlan: TestPlanConfig;
 }
 
 const types: TypesConfig = typesJson;
@@ -90,5 +99,6 @@ const pii: PiiConfig = piiJson as PiiConfig; // JSON infers strings; narrowed + 
 const lint: LintConfig = lintJson as LintConfig;
 const stories: StoryTemplatesConfig = storyJson;
 const masking: MaskingConfig = maskingJson;
+const testPlan: TestPlanConfig = testPlanJson as TestPlanConfig;
 
-export const defaultConfig: RulesConfig = { types, naming, pii, lint, stories, masking };
+export const defaultConfig: RulesConfig = { types, naming, pii, lint, stories, masking, testPlan };

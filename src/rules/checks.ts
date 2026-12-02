@@ -5,8 +5,9 @@
  */
 import type { ColumnSpec, FileSpec } from '../domain/spec';
 import { isActive, type Relationship } from '../domain/relationship';
+import { formatMasking, maskingFor } from './masking';
 
-export type CheckType = 'notNull' | 'unique' | 'maxLength' | 'acceptedValues' | 'fkPresent';
+export type CheckType = 'notNull' | 'unique' | 'maxLength' | 'acceptedValues' | 'fkPresent' | 'piiMasked';
 
 export interface Check {
   id: string;
@@ -83,4 +84,22 @@ export function checksForFeed(files: FileSpec[], rels: Relationship[] = []): Che
     expected: `every value exists in ${r.toTable}.${r.toColumn}`, refTable: r.toTable, refColumn: r.toColumn,
   }));
   return [...perFile, ...fks];
+}
+
+/**
+ * Checks for the test plan (F10): the data checks plus one piiMasked check per
+ * sensitive column whose masking policy changes it outside the raw zone (F12).
+ * piiMasked is not in checksForFeed because it can't be a generic SQL query.
+ */
+export function testChecks(files: FileSpec[], rels: Relationship[] = []): Check[] {
+  const masked = [...files].sort((a, b) => a.fileName.localeCompare(b.fileName)).flatMap((f) =>
+    [...f.columns].sort((a, b) => a.position - b.position).flatMap((c): Check[] => {
+      const m = maskingFor(c.pii.value);
+      if (!m || Object.values(m).every((t) => t === 'keep')) return [];
+      const table = f.tableName.value;
+      const column = c.targetName.value;
+      return [{ id: `chk-${table}-${column}-masked`, type: 'piiMasked', table, column, expected: `masked as ${formatMasking(m)}` }];
+    }),
+  );
+  return [...checksForFeed(files, rels), ...masked];
 }

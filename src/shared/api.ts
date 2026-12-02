@@ -14,6 +14,10 @@ import type { Relationship } from '../domain/relationship';
 export type { Relationship } from '../domain/relationship';
 import type { Suggestion } from '../domain/suggestion';
 export type { Suggestion } from '../domain/suggestion';
+import type { TestWording } from '../domain/test-plan';
+export type { TestWording } from '../domain/test-plan';
+import type { Check } from '../rules/checks';
+export type { Check } from '../rules/checks';
 
 export type { FeedMeta, RunRecord, RunRow, RowStatus } from '../domain/feed';
 export type { FileSpec } from '../domain/spec';
@@ -73,6 +77,8 @@ export type SpecSmithApi = {
   listRuns: (p: { feedId: string }) => RunRecord[];
   listSuggestions: (p: { feedId: string }) => Suggestion[];
   decideSuggestions: (p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }) => Suggestion[];
+  getTestPlan: (p: { feedId: string }) => { checks: Check[]; wording: Record<string, TestWording>; pending: TestWording[] };
+  decideTestWording: (p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }) => { ok: true };
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

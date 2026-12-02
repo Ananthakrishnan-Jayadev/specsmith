@@ -5,4 +5,4 @@
 export { ping } from './actions/ping';
 export { handler } from './resolvers';
 export { spikeConsumer } from './spikes/queue';
-export { getFeedColumns, saveSuggestions } from './actions/agent-actions';
+export { getFeedColumns, saveSuggestions, getTestChecks, saveTestWording } from './actions/agent-actions';

@@ -35,6 +35,8 @@ export interface PublishInput {
   /** Files attached to the parent page (export pack). */
   exports?: ExportFile[];
   relationships?: Relationship[];
+  /** Extra child pages rendered by the caller (test plan, change report). Keyed so links persist. */
+  extraPages?: { key: string; title: string; body: string }[];
 }
 
 interface Target {
@@ -67,6 +69,7 @@ function targetsFor(input: PublishInput): Target[] {
       ...((input.exports ?? []).some((e) => e.name === 'erd.svg') ? { erdFile: 'erd.svg' } : {}),
     })),
     ...[...input.files].sort((a, b) => a.fileName.localeCompare(b.fileName)).map((f) => mk(f.fileName, fileTitle(input.feedName, f), renderFilePage(input.feedName, f))),
+    ...(input.extraPages ?? []).map((p) => mk(p.key, p.title, p.body)),
   ];
 }
 

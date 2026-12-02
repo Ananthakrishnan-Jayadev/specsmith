@@ -16,6 +16,20 @@ import { planStories } from '../gatekeeper/stories';
 import { defaultConfig } from '../config';
 import { exportPack } from '../exporters';
 import { sanitizeForUpload } from '../spec/sanitize';
+import { testChecks, type Check } from '../rules/checks';
+import { effectiveWording } from '../testplan/wording';
+import { testStoryKey, withTestStories } from '../testplan/stories';
+import { renderTestPlanPage, testPlanTitle } from '../render/test-plan-page';
+import type { TestWording } from '../domain/test-plan';
+
+export const TEST_PLAN_PAGE = '__test-plan__';
+
+/** Rule-decided checks plus the wording to publish (accepted AI, else rules default). */
+async function testPlanOf(r: FeedRepo, meta: FeedMeta, files: FileSpec[]) {
+  const checks = testChecks(files, meta.relationships ?? []);
+  const stored = await r.getWording(meta.feedId);
+  return { checks, stored, wording: effectiveWording(checks, stored) };
+}
 
 const repo = () => new FeedRepo(forgeKV);
 const now = () => new Date().toISOString();
@@ -79,12 +93,20 @@ export async function publishFeed(
   if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
   const files = await r.getFiles(meta);
   const startedAt = now();
+  const plan = await testPlanOf(r, meta, files);
+  const issues = Object.fromEntries(
+    [...new Set(plan.checks.map((c) => c.table))].flatMap((t) => {
+      const ref = meta.jira?.stories[testStoryKey(t)];
+      return ref ? [[t, { key: ref.key, ...(ref.url ? { url: ref.url } : {}) }]] : [];
+    }),
+  );
   const result = await publishSpecPages(
     confluencePort(ctx.siteUrl),
     {
       feedId: meta.feedId, feedName: meta.name, files, spaceKey: p.spaceKey, links: meta.confluence,
       exports: exportPack(meta.feedId, meta.name, files, meta.relationships ?? []),
       relationships: meta.relationships ?? [],
+      extraPages: [{ key: TEST_PLAN_PAGE, title: testPlanTitle(meta.name), body: renderTestPlanPage(meta.name, files, plan.checks, plan.wording, issues) }],
       ...(meta.jira?.epic ? { delivery: { epicKey: meta.jira.epic.key, ...(meta.jira.epic.url ? { epicUrl: meta.jira.epic.url } : {}) } } : {}),
     },
     { dryRun: p.dryRun },
@@ -118,10 +140,11 @@ export async function planFeedStories(
   if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
   const files = await r.getFiles(meta);
   const startedAt = now();
+  const plan = await testPlanOf(r, meta, files);
   const result = await planStories(
     jiraPort(ctx.siteUrl),
     {
-      feedId: meta.feedId, feedName: meta.name, files, projectKey: p.projectKey, templates: defaultConfig.stories,
+      feedId: meta.feedId, feedName: meta.name, files, projectKey: p.projectKey, templates: withTestStories(defaultConfig.stories, defaultConfig.testPlan, plan.checks, plan.wording),
       links: meta.jira, specUrl: meta.confluence?.parent?.url ?? null,
     },
     { dryRun: p.dryRun },
@@ -157,6 +180,26 @@ export async function decideSuggestions(p: { feedId: string; ids: string[]; stat
   const next = (await r.getSuggestions(p.feedId)).map((s) => (ids.has(s.id) && s.status === 'pending' ? { ...s, status: p.status } : s));
   await r.putSuggestions(p.feedId, next);
   return next;
+}
+
+export async function getTestPlan(p: { feedId: string }): Promise<{ checks: Check[]; wording: Record<string, TestWording>; pending: TestWording[] }> {
+  const r = repo();
+  const meta = await r.get(p.feedId);
+  if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
+  const plan = await testPlanOf(r, meta, await r.getFiles(meta));
+  const ids = new Set(plan.checks.map((c) => c.id));
+  return { checks: plan.checks, wording: plan.wording, pending: Object.values(plan.stored).filter((w) => w.status === 'pending' && ids.has(w.checkId)) };
+}
+
+export async function decideTestWording(p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }): Promise<{ ok: true }> {
+  const r = repo();
+  const stored = await r.getWording(p.feedId);
+  for (const id of p.ids) {
+    const w = stored[id];
+    if (w && w.status === 'pending') stored[id] = { ...w, status: p.status };
+  }
+  await r.putWording(p.feedId, stored);
+  return { ok: true };
 }
 
 export async function listRuns(p: { feedId: string }): Promise<RunRecord[]> {

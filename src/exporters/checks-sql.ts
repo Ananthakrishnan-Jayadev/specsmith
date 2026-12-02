@@ -12,6 +12,7 @@ function query(c: Check): string {
     case 'maxLength': return `SELECT * FROM ${t} WHERE LENGTH(${c.column}) > ${c.length};`;
     case 'acceptedValues': return `SELECT * FROM ${t} WHERE ${c.column} IS NOT NULL AND ${c.column} NOT IN (${(c.values ?? []).map(sqlString).join(', ')});`;
     case 'fkPresent': return `SELECT f.* FROM ${t} f LEFT JOIN curated.${c.refTable} p ON f.${c.column} = p.${c.refColumn} WHERE f.${c.column} IS NOT NULL AND p.${c.refColumn} IS NULL;`;
+    case 'piiMasked': return `-- ${c.column}: verify by inspection that values are ${c.expected}.`; // not in checksForFeed
   }
 }
 
