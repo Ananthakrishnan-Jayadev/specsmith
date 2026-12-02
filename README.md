@@ -37,7 +37,7 @@ Intake → Spec → Enrich (AI) → Review & sign-off → Deliver (Jira) → Tes
 | **Jira planning** | An Epic plus template-driven stories with BDD acceptance criteria, linked both ways to the spec. |
 | **Test design** | Rules choose the checks (type, length, nullability, keys, relationships, PII masking), and the test plan includes a traceability matrix. |
 | **Export pack** | Target DDL, dbt `schema.yml`, a data contract (YAML), JSON Schema and SQL check scripts. |
-| **Rovo agent crew** | Eight narrow agents that draft descriptions, PII verdicts with cited evidence, test wording and change summaries. Code validates their output, and a human accepts or rejects it. |
+| **Rovo agent crew** | Seven narrow agents that draft descriptions, PII verdicts with cited evidence, test wording and change summaries. Code validates their output, and a human accepts or rejects it. |
 | **Schema drift** | Upload v2 of a feed to see added, removed and renamed columns, type and PII changes. SpecSmith versions the spec, raises change stories and re-plans only the affected tests. |
 | **Reuse** | Column definitions approved for one feed pre-fill matching columns in the next. |
 | **Sign-off** | Per-file review states, with the sign-off story moved forward automatically when every file is approved. |
