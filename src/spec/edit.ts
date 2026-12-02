@@ -4,6 +4,7 @@
  */
 import type { ColumnSpec, FieldValue, FileSpec, LogicalType, PiiSpec, TypeSpec } from '../domain/spec';
 import { applyIfAllowed } from '../rules/precedence';
+import { allFindings } from '../rules/masking';
 
 const TYPES: LogicalType[] = ['integer', 'decimal', 'date', 'timestamp', 'boolean', 'string'];
 
@@ -83,7 +84,7 @@ export function specStats(spec: FileSpec): SpecStats {
     tbd: spec.columns.reduce((n, c) => n + fields(c).filter((f) => f.source === 'tbd').length, 0),
     pii: spec.columns.filter((c) => c.pii.value?.classification === 'PII').length,
     pci: spec.columns.filter((c) => c.pii.value?.classification === 'PCI').length,
-    errors: spec.findings.filter((f) => f.severity === 'error').length,
-    warnings: spec.findings.filter((f) => f.severity === 'warning').length,
+    errors: allFindings(spec).filter((f) => f.severity === 'error').length,
+    warnings: allFindings(spec).filter((f) => f.severity === 'warning').length,
   };
 }

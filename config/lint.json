@@ -13,6 +13,7 @@
     "mixed-types": "warning",
     "untrimmed-values": "info",
     "constant-column": "info",
-    "pii-review": "info"
+    "pii-review": "info",
+    "masking-missing": "error"
   }
 }

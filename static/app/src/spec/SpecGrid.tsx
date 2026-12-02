@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import type { ColumnSpec, FileSpec, PiiSpec } from '../../../../src/domain/spec';
 import { editField, formatType, parseType, setPrimaryKey } from '../../../../src/spec/edit';
 import { maskSamples } from '../../../../src/rules/pii';
+import { allFindings, formatMasking, maskingFor } from '../../../../src/rules/masking';
+import { defaultConfig } from '../../../../src/config';
 import { EditableCell } from './EditableCell';
 import { SourceBadge } from './Badge';
 
@@ -13,16 +15,20 @@ const yesNo = [
 ];
 const parseYesNo = (t: string) => (t === 'yes' ? true : t === 'no' ? false : null);
 
+// Categories come from the masking policy, so every choice except a bare PII/PCI has a treatment.
+const classOf = (cat: string) => defaultConfig.pii.rules.find((r) => r.category === cat)?.classification ?? 'PII';
 const piiOptions = [
-  { label: 'PII (personal data)', text: 'PII' },
-  { label: 'PCI (payment card data)', text: 'PCI' },
+  ...Object.keys(defaultConfig.masking.policies).map((cat) => ({ label: `${classOf(cat)} · ${cat.replace(/_/g, ' ')}`, text: `${classOf(cat)}:${cat}` })),
+  { label: 'PII (no category)', text: 'PII' },
+  { label: 'PCI (no category)', text: 'PCI' },
   { label: 'None', text: 'NONE' },
 ];
+const piiText = (v: PiiSpec | null) => (v ? (v.category ? `${v.classification}:${v.category}` : v.classification) : '');
 
-function parsePii(text: string, current: PiiSpec | null): PiiSpec | null {
-  if (text !== 'PII' && text !== 'PCI' && text !== 'NONE') return null;
-  // Keep the category only when the classification is unchanged.
-  return current?.classification === text && current.category ? { classification: text, category: current.category } : { classification: text };
+function parsePii(text: string): PiiSpec | null {
+  const [cls, category] = text.split(':');
+  if (cls !== 'PII' && cls !== 'PCI' && cls !== 'NONE') return null;
+  return category ? { classification: cls, category } : { classification: cls };
 }
 
 function PiiLabel({ pii }: { pii: PiiSpec | null }) {
@@ -47,7 +53,8 @@ function ProfileSummary({ c }: { c: ColumnSpec }) {
 
 export function SpecGrid({ spec, onChange }: { spec: FileSpec; onChange: (s: FileSpec) => void }) {
   const [filter, setFilter] = useState<Filter>('all');
-  const withFindings = useMemo(() => new Set(spec.findings.map((f) => f.column).filter(Boolean)), [spec.findings]);
+  const findings = useMemo(() => allFindings(spec), [spec]);
+  const withFindings = useMemo(() => new Set(findings.map((f) => f.column).filter(Boolean)), [findings]);
 
   const visible = spec.columns.filter((c) => {
     if (filter === 'tbd') return [c.targetName, c.type, c.nullable, c.pii, c.description].some((f) => f.source === 'tbd');
@@ -78,7 +85,7 @@ export function SpecGrid({ spec, onChange }: { spec: FileSpec; onChange: (s: Fil
         <table className="grid">
           <thead>
             <tr>
-              <th>#</th><th>Source column</th><th>Target name</th><th>Type</th><th>Nullable</th><th>Key</th><th>Classification</th><th>Description</th><th>Profile</th>
+              <th>#</th><th>Source column</th><th>Target name</th><th>Type</th><th>Nullable</th><th>Key</th><th>Classification</th><th>Description</th><th>Masking</th><th>Profile</th>
             </tr>
           </thead>
           <tbody>
@@ -100,11 +107,12 @@ export function SpecGrid({ spec, onChange }: { spec: FileSpec; onChange: (s: Fil
                       {c.primaryKey.value && <SourceBadge source={c.primaryKey.source} evidence={c.primaryKey.evidence} />}
                     </label>
                   </td>
-                  <EditableCell field={c.pii} display={(v) => <PiiLabel pii={v} />} toText={(v) => v?.classification ?? ''}
-                    parse={(t) => parsePii(t, c.pii.value)}
+                  <EditableCell field={c.pii} display={(v) => <PiiLabel pii={v} />} toText={piiText}
+                    parse={parsePii}
                     options={piiOptions} onSave={e.pii} />
                   <EditableCell field={c.description} display={(v) => v} toText={(v) => v ?? ''}
                     parse={(t) => (t.trim().length > 0 && t.trim().length <= 500 ? t.trim() : null)} placeholder="Business description" onSave={e.description} />
+                  <td className="muted">{formatMasking(maskingFor(c.pii.value))}</td>
                   <ProfileSummary c={c} />
                 </tr>
               );
@@ -112,11 +120,11 @@ export function SpecGrid({ spec, onChange }: { spec: FileSpec; onChange: (s: Fil
           </tbody>
         </table>
       </div>
-      {spec.findings.length > 0 && (
-        <details className="findings" open={spec.findings.some((f) => f.severity === 'error')}>
-          <summary>Findings ({spec.findings.length})</summary>
+      {findings.length > 0 && (
+        <details className="findings" open={findings.some((f) => f.severity === 'error')}>
+          <summary>Findings ({findings.length})</summary>
           <ul>
-            {spec.findings.map((f, i) => (
+            {findings.map((f, i) => (
               <li key={i}>
                 <span className={`sev sev-${f.severity}`}>{f.severity}</span>
                 {f.column && <span className="mono"> {f.column}</span>}: {f.message}

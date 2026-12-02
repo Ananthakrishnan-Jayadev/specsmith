@@ -7,6 +7,7 @@ import namingJson from '../../config/naming.json';
 import piiJson from '../../config/pii.json';
 import lintJson from '../../config/lint.json';
 import storyJson from '../../config/story-templates.json';
+import maskingJson from '../../config/masking-policy.json';
 import type { PiiClass, Severity } from '../domain/spec';
 import type { ValueSignals } from '../domain/profile';
 
@@ -44,7 +45,7 @@ export interface PiiConfig {
 export type LintRuleId =
   | 'header' | 'all-null' | 'no-primary-key' | 'key-nullable' | 'unclear-name' | 'reserved-word'
   | 'name-too-long' | 'name-collision' | 'ambiguous-date-format' | 'mixed-types' | 'untrimmed-values'
-  | 'constant-column' | 'pii-review';
+  | 'constant-column' | 'pii-review' | 'masking-missing';
 
 export interface LintConfig {
   rules: Record<LintRuleId, Severity | 'off'>;
@@ -67,12 +68,20 @@ export interface StoryTemplatesConfig {
   stories: StoryTemplate[];
 }
 
+export interface MaskingConfig {
+  zones: string[];
+  treatments: Record<string, string>;
+  /** category → zone → treatment */
+  policies: Record<string, Record<string, string>>;
+}
+
 export interface RulesConfig {
   types: TypesConfig;
   naming: NamingConfig;
   pii: PiiConfig;
   lint: LintConfig;
   stories: StoryTemplatesConfig;
+  masking: MaskingConfig;
 }
 
 const types: TypesConfig = typesJson;
@@ -80,5 +89,6 @@ const naming: NamingConfig = namingJson;
 const pii: PiiConfig = piiJson as PiiConfig; // JSON infers strings; narrowed + validated in tests
 const lint: LintConfig = lintJson as LintConfig;
 const stories: StoryTemplatesConfig = storyJson;
+const masking: MaskingConfig = maskingJson;
 
-export const defaultConfig: RulesConfig = { types, naming, pii, lint, stories };
+export const defaultConfig: RulesConfig = { types, naming, pii, lint, stories, masking };

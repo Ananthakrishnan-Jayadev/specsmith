@@ -6,6 +6,7 @@ import guardrailsJson from '../../config/guardrails.json';
 import type { FileSpec } from '../domain/spec';
 import { suggestionId, type Suggestion, type SuggestionField } from '../domain/suggestion';
 import { canOverwrite } from '../rules/precedence';
+import { defaultConfig } from '../config';
 
 export interface AgentRules {
   fields: string[];
@@ -81,6 +82,8 @@ export function validateSuggestions(agent: string, raw: unknown, files: FileSpec
       const c = str(o['category'])?.trim();
       if (c) {
         if (!/^[a-z_]{2,40}$/.test(c)) return reject('Category must be snake_case letters, max 40.');
+        // Only categories the masking policy covers, so an accepted verdict always has a treatment (F12).
+        if (value !== 'NONE' && !Object.hasOwn(defaultConfig.masking.policies, c)) return reject(`Unknown category "${c}"; use one of: ${Object.keys(defaultConfig.masking.policies).join(', ')}.`);
         category = c;
       }
     }

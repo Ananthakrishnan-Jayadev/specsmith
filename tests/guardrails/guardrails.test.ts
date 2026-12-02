@@ -109,3 +109,12 @@ describe('mergeSuggestions / applySuggestion', () => {
     expect(applySuggestion(userFirst, s).applied).toBe(false);
   });
 });
+
+describe('PII category must have a masking policy', () => {
+  it('rejects unknown categories for PII/PCI', async () => {
+    const { demoFeed } = await import('../helpers/demo');
+    const files = demoFeed();
+    const r = validateSuggestions('pii-classifier', [{ file: 'customers.csv', column: 'city', field: 'pii', value: 'PII', category: 'hometown', evidence: 'city names' }], files, '2026-12-01T00:00:00Z');
+    expect(r.rejected[0]?.reason).toMatch(/Unknown category "hometown"/);
+  });
+});

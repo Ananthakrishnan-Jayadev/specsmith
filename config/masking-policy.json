@@ -1,0 +1,29 @@
+{
+  "$comment": "Masking plan (F12). Rules decide treatment; AI only classifies. Every PII/PCI category needs a policy here, or the column gets a 'masking-missing' lint error. Treatments: keep, hash, tokenize, redact, truncate, drop.",
+  "zones": ["raw", "curated", "analytics"],
+  "treatments": {
+    "keep": "stored as delivered",
+    "hash": "one-way salted hash; joins still work",
+    "tokenize": "replaced by a reversible token held in a vault",
+    "redact": "replaced by a fixed mask",
+    "truncate": "only a coarse part is kept (e.g. last 4 digits, birth year, postal prefix)",
+    "drop": "not loaded into this zone"
+  },
+  "policies": {
+    "government_id": { "raw": "keep", "curated": "tokenize", "analytics": "drop" },
+    "email": { "raw": "keep", "curated": "hash", "analytics": "drop" },
+    "phone": { "raw": "keep", "curated": "hash", "analytics": "drop" },
+    "contact": { "raw": "keep", "curated": "hash", "analytics": "drop" },
+    "person_name": { "raw": "keep", "curated": "keep", "analytics": "redact" },
+    "date_of_birth": { "raw": "keep", "curated": "keep", "analytics": "truncate" },
+    "address": { "raw": "keep", "curated": "keep", "analytics": "drop" },
+    "postal_code": { "raw": "keep", "curated": "keep", "analytics": "truncate" },
+    "ip_address": { "raw": "keep", "curated": "hash", "analytics": "drop" },
+    "device_id": { "raw": "keep", "curated": "hash", "analytics": "hash" },
+    "free_text": { "raw": "keep", "curated": "redact", "analytics": "drop" },
+    "card_number": { "raw": "tokenize", "curated": "truncate", "analytics": "drop" },
+    "card_security_code": { "raw": "drop", "curated": "drop", "analytics": "drop" },
+    "card_expiry": { "raw": "keep", "curated": "keep", "analytics": "drop" },
+    "cardholder_name": { "raw": "keep", "curated": "redact", "analytics": "drop" }
+  }
+}

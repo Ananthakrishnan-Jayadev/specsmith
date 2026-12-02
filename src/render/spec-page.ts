@@ -5,6 +5,7 @@
 import type { ColumnSpec, FieldValue, FileSpec } from '../domain/spec';
 import { formatType, specStats } from '../spec/edit';
 import type { Relationship } from '../domain/relationship';
+import { allFindings, formatMasking, maskingFor } from '../rules/masking';
 import { COLOURS, attachedImage, attachmentLink, bulletList, childrenMacro, escapeXml, externalLink, heading, infoPanel, paragraph, table, type Cell } from './storage';
 
 export const parentTitle = (feedName: string) => `${feedName}: Feed Spec`;
@@ -125,16 +126,18 @@ export function renderFilePage(feedName: string, spec: FileSpec): string {
     cell(c.primaryKey, (v) => (v ? 'PK' : '')),
     cell(c.pii, (v) => (v ? `${v.classification}${v.category ? ` (${v.category.replace(/_/g, ' ')})` : ''}` : 'TBD')),
     cell(c.description, (v) => v ?? 'TBD'),
+    { text: formatMasking(maskingFor(c.pii.value)) },
   ]);
   const parts = [
     notice(),
     heading(2, 'Overview'),
     paragraph(`Feed: ${feedName}. Source file: ${spec.fileName}. Target table: ${spec.tableName.value}. Rows profiled: ${spec.rowCount.toLocaleString('en-US')}. Primary key: ${pk ? pk.targetName.value : 'none identified'}.`),
     heading(2, 'Columns'),
-    table(['#', 'Source column', 'Target name', 'Type', 'Nullable', 'Key', 'Classification', 'Description'], rows),
+    table(['#', 'Source column', 'Target name', 'Type', 'Nullable', 'Key', 'Classification', 'Description', 'Masking'], rows),
   ];
-  if (spec.findings.length > 0) {
-    parts.push(heading(2, 'Open findings'), bulletList(spec.findings.map((f) => `[${f.severity}] ${f.column ? `${f.column}: ` : ''}${f.message}`)));
+  const findings = allFindings(spec);
+  if (findings.length > 0) {
+    parts.push(heading(2, 'Open findings'), bulletList(findings.map((f) => `[${f.severity}] ${f.column ? `${f.column}: ` : ''}${f.message}`)));
   }
   parts.push(heading(3, 'Legend'), legend());
   return parts.join('');
