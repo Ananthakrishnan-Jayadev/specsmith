@@ -153,3 +153,6 @@ td.profile .samples { overflow-wrap: anywhere; }
 
 .chip-danger { border-color: var(--ss-danger); color: var(--ss-danger); }
 .feed-header .chip { align-self: flex-end; }
+
+.count { font-size: 12px; font-weight: 600; color: var(--ds-text-warning, #a54800); margin-left: 8px; }
+.edit-suggestion { width: 100%; padding: 4px; font: inherit; }

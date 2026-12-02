@@ -69,7 +69,7 @@ export interface RunRow {
 export interface RunRecord {
   runId: string;
   feedId: string;
-  kind: 'publish-confluence' | 'plan-stories';
+  kind: 'publish-confluence' | 'plan-stories' | 'agent-suggestions';
   dryRun: boolean;
   actor: string | null;
   startedAt: string;

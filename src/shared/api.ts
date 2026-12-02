@@ -12,6 +12,8 @@ import type { FileSpec } from '../domain/spec';
 import type { Relationship } from '../domain/relationship';
 
 export type { Relationship } from '../domain/relationship';
+import type { Suggestion } from '../domain/suggestion';
+export type { Suggestion } from '../domain/suggestion';
 
 export type { FeedMeta, RunRecord, RunRow, RowStatus } from '../domain/feed';
 export type { FileSpec } from '../domain/spec';
@@ -69,6 +71,8 @@ export type SpecSmithApi = {
   publishFeed: (p: { feedId: string; spaceKey: string; dryRun: boolean }) => RunRecord;
   planFeedStories: (p: { feedId: string; projectKey: string; dryRun: boolean }) => RunRecord;
   listRuns: (p: { feedId: string }) => RunRecord[];
+  listSuggestions: (p: { feedId: string }) => Suggestion[];
+  decideSuggestions: (p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }) => Suggestion[];
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

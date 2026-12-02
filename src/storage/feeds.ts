@@ -8,6 +8,7 @@
  */
 import type { FileSpec } from '../domain/spec';
 import type { FeedMeta, RunRecord } from '../domain/feed';
+import type { Suggestion } from '../domain/suggestion';
 import type { KV } from './kv';
 import { deleteJson, getJson, putJson } from './chunked';
 
@@ -53,10 +54,19 @@ export class FeedRepo {
     const meta = await this.get(feedId);
     if (!meta) return;
     for (const f of meta.files) await this.deleteFile(feedId, f);
+    await deleteJson(this.kv, `feed:${feedId}:suggestions`);
     const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
     await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
     await this.kv.delete(feedKey(feedId));
     // shortcut: run log entries (run:<id>:*) are left behind; small and PII-free. Clean up if storage use matters.
+  }
+
+  async getSuggestions(feedId: string): Promise<Suggestion[]> {
+    return (await getJson<Suggestion[]>(this.kv, `feed:${feedId}:suggestions`)) ?? [];
+  }
+
+  putSuggestions(feedId: string, list: Suggestion[]): Promise<void> {
+    return putJson(this.kv, `feed:${feedId}:suggestions`, list);
   }
 
   deleteFile(feedId: string, fileName: string): Promise<void> {

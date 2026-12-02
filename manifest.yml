@@ -1,5 +1,5 @@
 # SpecSmith - Atlassian Forge app
-# Current state: Phase 0. Spike S1 (Rovo agent + action) and the main Custom UI page.
+# Spike modules (ping agent/action, spike consumer) are removed before submission.
 modules:
   confluence:globalPage:
     - key: specsmith-home
@@ -25,12 +25,62 @@ modules:
         - ping
       actions:
         - ping
+    - key: specsmith-describer
+      name: SpecSmith Describer
+      description: Suggests short business descriptions for the TBD columns of a SpecSmith feed. Suggestions wait for human review.
+      prompt: resource:prompts;describer.md
+      conversationStarters:
+        - Describe the TBD columns of my SpecSmith feed
+      actions:
+        - get-feed-columns
+        - save-suggestions
   rovo:mcp:
     - key: specsmith-mcp
       name: SpecSmith
       tools:
         - ping
   action:
+    - key: get-feed-columns
+      name: Get SpecSmith feed columns
+      function: agentFacts
+      actionVerb: GET
+      description: >
+        Returns extracted facts (names, types, shapes, counts; never sample values) for the
+        columns of a SpecSmith feed. Use onlyTbd to get just the columns whose field is still TBD.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID shown in the app, e.g. fmwvnlhbtyvdz
+        onlyTbd:
+          title: Only TBD field
+          type: string
+          required: false
+          description: "description or pii: return only columns where that field is TBD"
+    - key: save-suggestions
+      name: Save SpecSmith suggestions
+      function: agentSave
+      actionVerb: CREATE
+      description: >
+        Saves suggestions as PENDING for human review. Code validates each one; invalid ones are
+        rejected with a reason. Nothing is written to the spec, Confluence or Jira.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID
+        agent:
+          title: Agent
+          type: string
+          required: true
+          description: Your agent id, e.g. describer
+        suggestions:
+          title: Suggestions
+          type: string
+          required: true
+          description: 'JSON array of {"file","column","field","value","evidence"}'
     - key: ping
       name: Ping SpecSmith
       function: pingFunction
@@ -54,6 +104,10 @@ modules:
       timeoutSeconds: 900
     - key: pingFunction
       handler: index.ping
+    - key: agentFacts
+      handler: index.getFeedColumns
+    - key: agentSave
+      handler: index.saveSuggestions
     - key: resolver
       handler: index.handler
 permissions:
@@ -69,6 +123,8 @@ permissions:
 resources:
   - key: main
     path: static/app/build
+  - key: prompts
+    path: prompts
 app:
   runtime:
     name: nodejs24.x

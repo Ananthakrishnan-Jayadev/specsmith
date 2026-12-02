@@ -6,6 +6,7 @@ import type { FeedMeta, RunRecord } from '../domain/feed';
 import { countRows } from '../domain/feed';
 import type { FileSpec } from '../domain/spec';
 import type { Relationship } from '../domain/relationship';
+import type { Suggestion } from '../domain/suggestion';
 import { FeedRepo, newFeedId } from '../storage/feeds';
 import { forgeKV, listByPrefix } from '../storage/forge-kv';
 import { publishSpecPages } from '../gatekeeper/publish';
@@ -143,6 +144,19 @@ export async function planFeedStories(
   };
   await r.addRun(run);
   return run;
+}
+
+export async function listSuggestions(p: { feedId: string }): Promise<Suggestion[]> {
+  return repo().getSuggestions(p.feedId);
+}
+
+/** Marks suggestions accepted/rejected. Applying accepted values to the spec happens in the UI, through precedence. */
+export async function decideSuggestions(p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }): Promise<Suggestion[]> {
+  const r = repo();
+  const ids = new Set(p.ids);
+  const next = (await r.getSuggestions(p.feedId)).map((s) => (ids.has(s.id) && s.status === 'pending' ? { ...s, status: p.status } : s));
+  await r.putSuggestions(p.feedId, next);
+  return next;
 }
 
 export async function listRuns(p: { feedId: string }): Promise<RunRecord[]> {

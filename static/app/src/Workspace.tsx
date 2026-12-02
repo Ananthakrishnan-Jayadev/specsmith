@@ -12,6 +12,7 @@ import { PublishPanel } from './PublishPanel';
 import { StoriesPanel } from './StoriesPanel';
 import { RunHistory } from './RunHistory';
 import { RelationshipsPanel } from './RelationshipsPanel';
+import { SuggestionsPanel } from './SuggestionsPanel';
 import type { Relationship } from '../../../src/domain/relationship';
 import { detectRelationships, mergeRelationships } from '../../../src/rules/relationships';
 
@@ -224,6 +225,7 @@ export function Workspace() {
             })}
           </div>
           <SpecGrid spec={current} onChange={(next) => setSpecs((ss) => ss.map((s) => (s.fileName === next.fileName ? next : s)))} />
+          <SuggestionsPanel feed={feed} specs={specs} setSpecs={setSpecs} save={save} />
           <RelationshipsPanel specs={specs} relationships={relationships} canDetect={canDetect} onChange={setRelationships} />
           <PublishPanel feed={feed} revision={revision} save={save} onRun={afterRun} />
           <StoriesPanel feed={feed} revision={revision} save={save} onRun={afterRun} />

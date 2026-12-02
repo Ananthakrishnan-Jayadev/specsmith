@@ -6,7 +6,7 @@ import { spikeConfluence } from '../spikes/confluence';
 import { spikeJira } from '../spikes/jira';
 import { spikeStorage } from '../spikes/storage';
 import { queueStatus, startQueueSpike } from '../spikes/queue';
-import { deleteFeed, getFeed, listFeeds, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
+import { decideSuggestions, deleteFeed, getFeed, listFeeds, listSuggestions, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
 
 const accountOf = (context: Record<string, unknown>): string | null =>
   typeof context['accountId'] === 'string' ? context['accountId'] : null;
@@ -30,6 +30,8 @@ export const handler = makeResolver<SpecSmithApi>({
   publishFeed: ({ payload, context }) => publishFeed(payload, { accountId: accountOf(context), siteUrl: siteUrlOf(context) }),
   planFeedStories: ({ payload, context }) => planFeedStories(payload, { accountId: accountOf(context), siteUrl: siteUrlOf(context) }),
   listRuns: ({ payload }) => listRuns(payload),
+  listSuggestions: ({ payload }) => listSuggestions(payload),
+  decideSuggestions: ({ payload }) => decideSuggestions(payload),
   spikeConfluence: ({ payload, context }) => spikeConfluence(payload.spaceKey, payload.dryRun, siteUrlOf(context)),
   spikeJira: ({ payload, context }) => spikeJira(payload.projectKey, payload.dryRun, payload.pageUrl, siteUrlOf(context)),
   spikeStorage: () => spikeStorage(),

@@ -1,0 +1,17 @@
+{
+  "$comment": "Code-enforced limits on agent output (core rule 7). An agent may only suggest the fields listed for it, and only where the current value is TBD.",
+  "maxSuggestionsPerCall": 300,
+  "agents": {
+    "describer": { "fields": ["description"], "maxValue": 140, "maxEvidence": 120, "evidenceRequired": true },
+    "pii-classifier": { "fields": ["pii"], "maxValue": 4, "maxEvidence": 160, "evidenceRequired": true }
+  },
+  "piiValues": ["PII", "PCI", "NONE"],
+  "forbiddenPatterns": [
+    "ignore (all |any |the )?(previous|prior|above) (instructions|rules)",
+    "system prompt",
+    "you are now",
+    "<\\s*/?\\s*[a-z!]",
+    "https?://",
+    "\\{\\{|\\}\\}"
+  ]
+}

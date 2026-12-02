@@ -1,0 +1,60 @@
+/**
+ * Rovo actions. Agents read extracted facts and save PENDING suggestions;
+ * they can never write to the spec, Confluence or Jira (core rules 1, 2, 6).
+ * Errors are returned as text so the agent can tell the user what went wrong.
+ */
+import { agentFacts, type AgentFacts } from '../agents/facts';
+import { countRows, type RunRecord, type RunRow } from '../domain/feed';
+import { mergeSuggestions, validateSuggestions } from '../guardrails';
+import { FeedRepo } from '../storage/feeds';
+import { forgeKV } from '../storage/forge-kv';
+
+const repo = () => new FeedRepo(forgeKV);
+const accountOf = (p: Record<string, unknown>) => {
+  const ctx = p['context'] as Record<string, unknown> | undefined;
+  return typeof ctx?.['accountId'] === 'string' ? ctx['accountId'] : null;
+};
+
+export async function getFeedColumns(payload: Record<string, unknown>): Promise<AgentFacts | { error: string }> {
+  const feedId = typeof payload['feedId'] === 'string' ? payload['feedId'].trim() : '';
+  const only = payload['onlyTbd'];
+  const onlyTbd = only === 'description' || only === 'pii' ? only : null;
+  const meta = feedId ? await repo().get(feedId) : undefined;
+  if (!meta) return { error: `No SpecSmith feed with id "${feedId}". Ask the user for the Feed ID shown in the SpecSmith app.` };
+  const facts = agentFacts(meta.feedId, meta.name, await repo().getFiles(meta), onlyTbd);
+  console.log(`[specsmith] agent read facts feed=${meta.feedId} onlyTbd=${onlyTbd ?? 'all'} columns=${facts.columns.length}`);
+  return facts;
+}
+
+export async function saveSuggestions(payload: Record<string, unknown>): Promise<{ stored: number; rejected: { item: number; reason: string }[] } | { error: string }> {
+  const feedId = typeof payload['feedId'] === 'string' ? payload['feedId'].trim() : '';
+  const agent = typeof payload['agent'] === 'string' ? payload['agent'].trim() : '';
+  const r = repo();
+  const meta = feedId ? await r.get(feedId) : undefined;
+  if (!meta) return { error: `No SpecSmith feed with id "${feedId}".` };
+
+  let raw: unknown = payload['suggestions'];
+  if (typeof raw === 'string') {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return { error: 'suggestions must be a JSON array (it did not parse).' };
+    }
+  }
+  const startedAt = new Date().toISOString();
+  const result = validateSuggestions(agent, raw, await r.getFiles(meta), startedAt);
+  await r.putSuggestions(meta.feedId, mergeSuggestions(await r.getSuggestions(meta.feedId), result.accepted));
+
+  // Every AI call is logged in the run history.
+  const rows: RunRow[] = [
+    ...result.accepted.map((s): RunRow => ({ target: `${s.file} · ${s.column} · ${s.field}`, action: 'create', status: 'created', message: `Pending: ${s.value}` })),
+    ...result.rejected.map((x): RunRow => ({ target: `${x.file ?? '?'} · ${x.column ?? '?'}`, action: 'none', status: 'failed', message: `Guardrail: ${x.reason}` })),
+  ];
+  const run: RunRecord = {
+    runId: `${meta.feedId}-a${Date.parse(startedAt).toString(36)}`, feedId: meta.feedId, kind: 'agent-suggestions', dryRun: false,
+    actor: accountOf(payload), startedAt, finishedAt: new Date().toISOString(), rows, counts: countRows(rows),
+  };
+  await r.addRun(run);
+  console.log(`[specsmith] agent=${agent} feed=${meta.feedId} stored=${result.accepted.length} rejected=${result.rejected.length}`);
+  return { stored: result.accepted.length, rejected: result.rejected.map((x) => ({ item: x.index, reason: x.reason })) };
+}
