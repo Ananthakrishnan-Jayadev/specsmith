@@ -52,6 +52,15 @@ modules:
       actions:
         - get-test-checks
         - save-test-wording
+    - key: specsmith-change-analyst
+      name: SpecSmith Change Analyst
+      description: Writes a plain-English impact summary of a SpecSmith schema-drift report, citing every change by ID. The summary waits for human review.
+      prompt: resource:prompts;change-analyst.md
+      conversationStarters:
+        - Summarise the latest changes to my SpecSmith feed
+      actions:
+        - get-drift-report
+        - save-change-summary
   rovo:mcp:
     - key: specsmith-mcp
       name: SpecSmith
@@ -130,6 +139,37 @@ modules:
           type: string
           required: true
           description: 'JSON array of {"checkId","title","steps":[...],"expected"}'
+    - key: get-drift-report
+      name: Get SpecSmith drift report
+      function: agentDrift
+      actionVerb: GET
+      description: >
+        Returns the latest rule-based schema-drift report for a SpecSmith feed: numbered items
+        (D1, D2, ...) with table, column, kind of change, before, after and severity.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID shown in the app
+    - key: save-change-summary
+      name: Save SpecSmith change summary
+      function: agentSummary
+      actionVerb: CREATE
+      description: >
+        Saves an impact summary as PENDING for human review. Code checks that every sentence
+        cites a real item ID and that it is at most 1200 characters.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: Plain-text impact summary; every sentence cites item IDs like [D1]
     - key: ping
       name: Ping SpecSmith
       function: pingFunction
@@ -161,6 +201,10 @@ modules:
       handler: index.getTestChecks
     - key: agentWording
       handler: index.saveTestWording
+    - key: agentDrift
+      handler: index.getDriftReport
+    - key: agentSummary
+      handler: index.saveChangeSummary
     - key: resolver
       handler: index.handler
 permissions:

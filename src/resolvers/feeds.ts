@@ -21,6 +21,9 @@ import { effectiveWording } from '../testplan/wording';
 import { testStoryKey, withTestStories } from '../testplan/stories';
 import { renderTestPlanPage, testPlanTitle } from '../render/test-plan-page';
 import type { TestWording } from '../domain/test-plan';
+import type { DriftItem, DriftReport } from '../domain/drift';
+import { changePageKey, changePageTitle, renderChangePage } from '../render/change-page';
+import { withChangeStories } from '../drift/stories';
 
 export const TEST_PLAN_PAGE = '__test-plan__';
 
@@ -106,7 +109,11 @@ export async function publishFeed(
       feedId: meta.feedId, feedName: meta.name, files, spaceKey: p.spaceKey, links: meta.confluence,
       exports: exportPack(meta.feedId, meta.name, files, meta.relationships ?? []),
       relationships: meta.relationships ?? [],
-      extraPages: [{ key: TEST_PLAN_PAGE, title: testPlanTitle(meta.name), body: renderTestPlanPage(meta.name, files, plan.checks, plan.wording, issues) }],
+      extraPages: [
+        { key: TEST_PLAN_PAGE, title: testPlanTitle(meta.name), body: renderTestPlanPage(meta.name, files, plan.checks, plan.wording, issues) },
+        ...(await r.getDrift(meta.feedId)).map((d) => ({ key: changePageKey(d.toVersion), title: changePageTitle(meta.name, d), body: renderChangePage(d, files, plan.checks) })),
+      ],
+      version: meta.version ?? 1,
       ...(meta.jira?.epic ? { delivery: { epicKey: meta.jira.epic.key, ...(meta.jira.epic.url ? { epicUrl: meta.jira.epic.url } : {}) } } : {}),
     },
     { dryRun: p.dryRun },
@@ -144,7 +151,7 @@ export async function planFeedStories(
   const result = await planStories(
     jiraPort(ctx.siteUrl),
     {
-      feedId: meta.feedId, feedName: meta.name, files, projectKey: p.projectKey, templates: withTestStories(defaultConfig.stories, defaultConfig.testPlan, plan.checks, plan.wording),
+      feedId: meta.feedId, feedName: meta.name, files, projectKey: p.projectKey, templates: withChangeStories(withTestStories(defaultConfig.stories, defaultConfig.testPlan, plan.checks, plan.wording), await r.getDrift(meta.feedId)),
       links: meta.jira, specUrl: meta.confluence?.parent?.url ?? null,
     },
     { dryRun: p.dryRun },
@@ -200,6 +207,43 @@ export async function decideTestWording(p: { feedId: string; ids: string[]; stat
   }
   await r.putWording(p.feedId, stored);
   return { ok: true };
+}
+
+const KINDS = new Set(['file-added', 'added', 'removed', 'renamed', 'type', 'length', 'nullability', 'pii', 'pattern']);
+const SEVERITIES = new Set(['breaking', 'review', 'info']);
+
+/**
+ * Records the drift the UI found between the saved spec and a new extract, and
+ * bumps the feed version. Items are re-validated and re-numbered here (trust boundary).
+ */
+export async function recordDrift(p: { feedId: string; items: DriftItem[] }): Promise<DriftReport> {
+  const r = repo();
+  const meta = await r.get(p.feedId);
+  if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
+  if (!Array.isArray(p.items) || p.items.length === 0 || p.items.length > 2000) throw new Error('A drift report needs 1–2000 items.');
+  const s = (v: unknown) => (typeof v === 'string' ? v.slice(0, 300) : '');
+  const items = p.items.map((i, n): DriftItem => {
+    if (!KINDS.has(i.kind) || !SEVERITIES.has(i.severity)) throw new Error(`Drift item ${n + 1} has an unknown kind or severity.`);
+    return { id: `D${n + 1}`, file: s(i.file), table: s(i.table), column: s(i.column), kind: i.kind, before: s(i.before), after: s(i.after), severity: i.severity };
+  });
+  const from = meta.version ?? 1;
+  const report: DriftReport = { fromVersion: from, toVersion: from + 1, createdAt: now(), items };
+  await r.putDrift(meta.feedId, [...(await r.getDrift(meta.feedId)), report]);
+  await r.put({ ...meta, version: from + 1, updatedAt: now() });
+  return report;
+}
+
+export async function getDrift(p: { feedId: string }): Promise<DriftReport[]> {
+  return repo().getDrift(p.feedId);
+}
+
+export async function decideChangeSummary(p: { feedId: string; toVersion: number; status: 'accepted' | 'rejected' }): Promise<DriftReport[]> {
+  const r = repo();
+  const reports = (await r.getDrift(p.feedId)).map((d) =>
+    d.toVersion === p.toVersion && d.summary?.status === 'pending' ? { ...d, summary: { ...d.summary, status: p.status } } : d,
+  );
+  await r.putDrift(p.feedId, reports);
+  return reports;
 }
 
 export async function listRuns(p: { feedId: string }): Promise<RunRecord[]> {

@@ -51,6 +51,8 @@ export interface FeedMeta {
   jira?: JiraLinks;
   /** Cross-file foreign keys (detected in the browser, decided by reviewers). */
   relationships?: Relationship[];
+  /** Spec version; bumped when a new extract with schema drift is saved (F13). Missing = 1. */
+  version?: number;
 }
 
 export type RowStatus = 'created' | 'updated' | 'skipped' | 'failed' | 'dry-run';

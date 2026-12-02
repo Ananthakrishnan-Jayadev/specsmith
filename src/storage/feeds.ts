@@ -10,6 +10,7 @@ import type { FileSpec } from '../domain/spec';
 import type { FeedMeta, RunRecord } from '../domain/feed';
 import type { Suggestion } from '../domain/suggestion';
 import type { TestWording } from '../domain/test-plan';
+import type { DriftReport } from '../domain/drift';
 import type { KV } from './kv';
 import { deleteJson, getJson, putJson } from './chunked';
 
@@ -57,6 +58,7 @@ export class FeedRepo {
     for (const f of meta.files) await this.deleteFile(feedId, f);
     await deleteJson(this.kv, `feed:${feedId}:suggestions`);
     await deleteJson(this.kv, `feed:${feedId}:wording`);
+    await deleteJson(this.kv, `feed:${feedId}:drift`);
     const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
     await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
     await this.kv.delete(feedKey(feedId));
@@ -77,6 +79,14 @@ export class FeedRepo {
 
   putWording(feedId: string, w: Record<string, TestWording>): Promise<void> {
     return putJson(this.kv, `feed:${feedId}:wording`, w);
+  }
+
+  async getDrift(feedId: string): Promise<DriftReport[]> {
+    return (await getJson<DriftReport[]>(this.kv, `feed:${feedId}:drift`)) ?? [];
+  }
+
+  putDrift(feedId: string, reports: DriftReport[]): Promise<void> {
+    return putJson(this.kv, `feed:${feedId}:drift`, reports);
   }
 
   deleteFile(feedId: string, fileName: string): Promise<void> {

@@ -17,6 +17,8 @@ export type { Suggestion } from '../domain/suggestion';
 import type { TestWording } from '../domain/test-plan';
 export type { TestWording } from '../domain/test-plan';
 import type { Check } from '../rules/checks';
+import type { DriftItem, DriftReport } from '../domain/drift';
+export type { DriftItem, DriftReport } from '../domain/drift';
 export type { Check } from '../rules/checks';
 
 export type { FeedMeta, RunRecord, RunRow, RowStatus } from '../domain/feed';
@@ -79,6 +81,9 @@ export type SpecSmithApi = {
   decideSuggestions: (p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }) => Suggestion[];
   getTestPlan: (p: { feedId: string }) => { checks: Check[]; wording: Record<string, TestWording>; pending: TestWording[] };
   decideTestWording: (p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }) => { ok: true };
+  recordDrift: (p: { feedId: string; items: DriftItem[] }) => DriftReport;
+  getDrift: (p: { feedId: string }) => DriftReport[];
+  decideChangeSummary: (p: { feedId: string; toVersion: number; status: 'accepted' | 'rejected' }) => DriftReport[];
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

@@ -26,13 +26,14 @@ export function mergeColumn(existing: ColumnSpec, fresh: ColumnSpec): ColumnSpec
   };
 }
 
-export function mergeFileSpec(existing: FileSpec, fresh: FileSpec): FileSpec {
+/** `renames` maps a new source name to its old one (F13), so approved values follow a renamed column. */
+export function mergeFileSpec(existing: FileSpec, fresh: FileSpec, renames: Record<string, string> = {}): FileSpec {
   const byName = new Map(existing.columns.map((c) => [c.sourceName, c]));
   return {
     ...fresh,
     tableName: pick(existing.tableName, fresh.tableName),
     columns: fresh.columns.map((c) => {
-      const old = byName.get(c.sourceName);
+      const old = byName.get(c.sourceName) ?? byName.get(renames[c.sourceName] ?? '');
       return old ? mergeColumn(old, c) : c;
     }),
   };

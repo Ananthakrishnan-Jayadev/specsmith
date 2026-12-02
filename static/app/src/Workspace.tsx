@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { FileSpec } from '../../../src/domain/spec';
 import { defaultConfig } from '../../../src/config';
 import { buildFileSpec } from '../../../src/spec/build';
@@ -14,6 +14,9 @@ import { RunHistory } from './RunHistory';
 import { RelationshipsPanel } from './RelationshipsPanel';
 import { SuggestionsPanel } from './SuggestionsPanel';
 import { TestPlanPanel } from './TestPlanPanel';
+import { DriftPanel } from './DriftPanel';
+import { diffFileSpec, numberItems, renameMap } from '../../../src/drift/diff';
+import type { DriftItem } from '../../../src/domain/drift';
 import type { Relationship } from '../../../src/domain/relationship';
 import { detectRelationships, mergeRelationships } from '../../../src/rules/relationships';
 
@@ -38,6 +41,14 @@ export function Workspace() {
   const [revision, setRevision] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [runsVersion, setRunsVersion] = useState(0);
+  // F13: drift vs the saved spec, per file; a ref so overlapping saves record it once.
+  const [drift, setDriftState] = useState<Record<string, Omit<DriftItem, 'id'>[]>>({});
+  const driftRef = useRef(drift);
+  const savedSpecs = useRef<FileSpec[]>([]); // the baseline drift is measured against
+  const setDrift = (d: Record<string, Omit<DriftItem, 'id'>[]>) => {
+    driftRef.current = d;
+    setDriftState(d);
+  };
   const [relationships, setRelationshipsRaw] = useState<Relationship[]>([]);
   const setRelationships = (r: Relationship[]) => {
     setRelationshipsRaw(r);
@@ -67,6 +78,8 @@ export function Workspace() {
       setFeed(meta);
       setFeedName(meta.name);
       setFiles([]);
+      setDrift({});
+      savedSpecs.current = loaded;
       setSpecs(() => loaded.sort((a, b) => a.fileName.localeCompare(b.fileName)));
       setRelationshipsRaw(meta.relationships ?? []);
       setActive(loaded[0]?.fileName ?? null);
@@ -109,6 +122,16 @@ export function Workspace() {
     if (tooBig) throw new Error(`${tooBig.fileName} is too large to save in one request (over ${MAX_SPEC_CHARS.toLocaleString()} characters).`);
     const meta = await api('saveFeed', { feedId: feed?.feedId ?? null, name: feedName, fileNames: clean.map((s) => s.fileName), relationships });
     for (const spec of clean) await api('saveFile', { feedId: meta.feedId, spec });
+    savedSpecs.current = clean;
+    const items = Object.keys(driftRef.current).sort().flatMap((f) => driftRef.current[f] ?? []);
+    if (items.length > 0) {
+      setDrift({});
+      const report = await api('recordDrift', { feedId: meta.feedId, items: numberItems(items) });
+      const next = { ...meta, version: report.toVersion };
+      setFeed(next);
+      setRunsVersion((v) => v + 1);
+      return next;
+    }
     setFeed(meta);
     return meta;
   };
@@ -127,10 +150,18 @@ export function Workspace() {
         try {
           const { profile, mode } = await runProfile(file, (rows) => patchFile(file.name, { rows }));
           const fresh = buildFileSpec(profile, defaultConfig);
-          // Re-uploading a file keeps reviewer edits (precedence: user > derived).
+          // A saved feed is the baseline: record what changed in this extract (F13).
+          const baseline = feed ? savedSpecs.current.find((s) => s.fileName === file.name) : undefined;
+          if (baseline) {
+            const items = diffFileSpec(baseline, fresh);
+            setDrift({ ...driftRef.current, [file.name]: items });
+          } else if (feed && savedSpecs.current.length > 0) {
+            setDrift({ ...driftRef.current, [file.name]: [{ file: file.name, table: fresh.tableName.value, column: '', kind: 'file-added', before: '', after: `${fresh.columns.length} columns`, severity: 'review' }] });
+          }
+          // Re-uploading a file keeps reviewer edits (precedence: user > derived), across renames too.
           setSpecs((ss) => {
             const old = ss.find((s) => s.fileName === file.name);
-            const spec = old ? mergeFileSpec(old, fresh) : fresh;
+            const spec = old ? mergeFileSpec(old, fresh, renameMap(old, fresh)) : fresh;
             return [...ss.filter((s) => s.fileName !== file.name), spec].sort((a, b) => a.fileName.localeCompare(b.fileName));
           });
           setActive((a) => a ?? file.name);
@@ -227,6 +258,7 @@ export function Workspace() {
           </div>
           <SpecGrid spec={current} onChange={(next) => setSpecs((ss) => ss.map((s) => (s.fileName === next.fileName ? next : s)))} />
           <SuggestionsPanel feed={feed} specs={specs} setSpecs={setSpecs} save={save} />
+          <DriftPanel feed={feed} pending={Object.keys(drift).sort().flatMap((f) => drift[f] ?? [])} refreshKey={runsVersion} save={save} />
           <TestPlanPanel feed={feed} revision={runsVersion} save={save} />
           <RelationshipsPanel specs={specs} relationships={relationships} canDetect={canDetect} onChange={setRelationships} />
           <PublishPanel feed={feed} revision={revision} save={save} onRun={afterRun} />

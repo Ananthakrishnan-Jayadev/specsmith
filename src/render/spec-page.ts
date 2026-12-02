@@ -57,6 +57,8 @@ export interface ParentPageOptions {
   relationships?: Relationship[];
   /** Attachment name of the ER diagram, when it is attached. */
   erdFile?: string;
+  /** Spec version, shown once the feed has drifted past v1. */
+  version?: number;
 }
 
 function relationshipsSection(files: FileSpec[], rels: Relationship[], erdFile?: string): string[] {
@@ -79,7 +81,7 @@ function relationshipsSection(files: FileSpec[], rels: Relationship[], erdFile?:
 }
 
 export function renderParentPage(feedName: string, files: FileSpec[], opts: ParentPageOptions = {}): string {
-  const { delivery, exports = [], relationships = [], erdFile } = opts;
+  const { delivery, exports = [], relationships = [], erdFile, version } = opts;
   const sorted = [...files].sort((a, b) => a.fileName.localeCompare(b.fileName));
   const rows = sorted.map((f): Cell[] => {
     const st = specStats(f);
@@ -97,7 +99,7 @@ export function renderParentPage(feedName: string, files: FileSpec[], opts: Pare
   return [
     notice(),
     heading(2, 'Summary'),
-    paragraph(`${sorted.length} file(s) in the ${feedName} feed.`),
+    paragraph(`${sorted.length} file(s) in the ${feedName} feed.${version ? ` Spec version ${version}; see the change report pages below for what changed.` : ''}`),
     table(['File', 'Table', 'Rows', 'Columns', 'TBD fields', 'PII columns', 'PCI columns', 'Lint errors'], rows),
     ...(delivery
       ? [heading(2, 'Delivery'), `<p>Jira epic: ${delivery.epicUrl ? externalLink(delivery.epicKey, delivery.epicUrl) : delivery.epicKey}</p>`]
