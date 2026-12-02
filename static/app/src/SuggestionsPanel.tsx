@@ -9,7 +9,13 @@ import { applySuggestion } from '../../../src/spec/suggest';
 import { editField } from '../../../src/spec/edit';
 import { api, type FeedMeta, type Suggestion } from './api';
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+// Keys match the rovo:agent modules in manifest.yml.
+const AGENTS = [
+  { key: 'specsmith-describer', name: 'SpecSmith Describer', label: 'Describer', prompt: 'Describe the TBD columns of SpecSmith feed' },
+  { key: 'specsmith-pii-classifier', name: 'SpecSmith PII Classifier', label: 'PII Classifier', prompt: 'Classify the unclassified columns of SpecSmith feed' },
+] as const;
+
+const errText =(e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function SuggestionsPanel(props: {
   feed: FeedMeta | null;
@@ -32,11 +38,11 @@ export function SuggestionsPanel(props: {
   }, [feedId]);
   useEffect(refresh, [refresh]);
 
-  const ask = async () => {
+  const ask = async (agent: (typeof AGENTS)[number]) => {
     setError(null);
     try {
       const saved = await save(); // the agent reads the saved spec
-      await rovo.open({ type: 'forge', agentKey: 'specsmith-describer', agentName: 'SpecSmith Describer', prompt: `Describe the TBD columns of SpecSmith feed ${saved.feedId}` });
+      await rovo.open({ type: 'forge', agentKey: agent.key, agentName: agent.name, prompt: `${agent.prompt} ${saved.feedId}` });
     } catch (e) {
       setError(errText(e));
     }
@@ -83,11 +89,11 @@ export function SuggestionsPanel(props: {
       <h2>AI suggestions {pending.length > 0 && <span className="count">{pending.length} to review</span>}</h2>
       {rovoOn === false && <p className="muted">Rovo is not available on this site. SpecSmith works fully without it; TBD fields stay yellow for people to fill in.</p>}
       <div className="row">
-        {rovoOn && (
-          <button type="button" className="button" disabled={specs.length === 0} onClick={() => void ask()}>
-            Ask the Describer
+        {rovoOn && AGENTS.map((a) => (
+          <button key={a.key} type="button" className="button" disabled={specs.length === 0} onClick={() => void ask(a)}>
+            Ask the {a.label}
           </button>
-        )}
+        ))}
         <button type="button" className="button button-secondary" disabled={!feedId} onClick={refresh}>Check for new suggestions</button>
         {pending.length > 1 && (
           <>

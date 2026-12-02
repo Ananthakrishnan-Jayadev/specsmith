@@ -34,6 +34,15 @@ modules:
       actions:
         - get-feed-columns
         - save-suggestions
+    - key: specsmith-pii-classifier
+      name: SpecSmith PII Classifier
+      description: Suggests PII / PCI / NONE, with evidence, for SpecSmith columns the rules could not classify. Verdicts wait for human review.
+      prompt: resource:prompts;pii-classifier.md
+      conversationStarters:
+        - Classify the unclassified columns of my SpecSmith feed
+      actions:
+        - get-feed-columns
+        - save-suggestions
   rovo:mcp:
     - key: specsmith-mcp
       name: SpecSmith
