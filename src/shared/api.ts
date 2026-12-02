@@ -18,6 +18,8 @@ import type { TestWording } from '../domain/test-plan';
 export type { TestWording } from '../domain/test-plan';
 import type { Check } from '../rules/checks';
 import type { DriftItem, DriftReport } from '../domain/drift';
+import type { MemoryEntry } from '../domain/memory';
+export type { MemoryEntry } from '../domain/memory';
 export type { DriftItem, DriftReport } from '../domain/drift';
 export type { Check } from '../rules/checks';
 
@@ -84,6 +86,8 @@ export type SpecSmithApi = {
   recordDrift: (p: { feedId: string; items: DriftItem[] }) => DriftReport;
   getDrift: (p: { feedId: string }) => DriftReport[];
   decideChangeSummary: (p: { feedId: string; toVersion: number; status: 'accepted' | 'rejected' }) => DriftReport[];
+  lookupMemory: (p: { signatures: string[] }) => Record<string, MemoryEntry>;
+  searchLibrary: (p: { q: string }) => MemoryEntry[];
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

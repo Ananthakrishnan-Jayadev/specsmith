@@ -17,6 +17,7 @@ import { TestPlanPanel } from './TestPlanPanel';
 import { DriftPanel } from './DriftPanel';
 import { diffFileSpec, numberItems, renameMap } from '../../../src/drift/diff';
 import type { DriftItem } from '../../../src/domain/drift';
+import { applyMemory, signatureOf } from '../../../src/memory/library';
 import type { Relationship } from '../../../src/domain/relationship';
 import { detectRelationships, mergeRelationships } from '../../../src/rules/relationships';
 
@@ -29,6 +30,7 @@ interface FileState {
   rows: number;
   mode?: ProfileMode;
   ms?: number;
+  reused?: number;
   error?: string;
 }
 
@@ -149,7 +151,7 @@ export function Workspace() {
         const t0 = performance.now();
         try {
           const { profile, mode } = await runProfile(file, (rows) => patchFile(file.name, { rows }));
-          const fresh = buildFileSpec(profile, defaultConfig);
+          let fresh = buildFileSpec(profile, defaultConfig);
           // A saved feed is the baseline: record what changed in this extract (F13).
           const baseline = feed ? savedSpecs.current.find((s) => s.fileName === file.name) : undefined;
           if (baseline) {
@@ -158,6 +160,16 @@ export function Workspace() {
           } else if (feed && savedSpecs.current.length > 0) {
             setDrift({ ...driftRef.current, [file.name]: [{ file: file.name, table: fresh.tableName.value, column: '', kind: 'file-added', before: '', after: `${fresh.columns.length} columns`, severity: 'review' }] });
           }
+          // F14: pre-fill from approved columns of other feeds (best effort; the spec works without it).
+          let reusedCount = 0;
+          try {
+            const sigs = fresh.columns.map(signatureOf).filter((x): x is string => x !== null);
+            const hit = applyMemory(fresh, await api('lookupMemory', { signatures: sigs }), feed?.feedId ?? null);
+            fresh = hit.spec;
+            reusedCount = hit.reused;
+          } catch {
+            /* library unavailable: keep the rules-only spec */
+          }
           // Re-uploading a file keeps reviewer edits (precedence: user > derived), across renames too.
           setSpecs((ss) => {
             const old = ss.find((s) => s.fileName === file.name);
@@ -165,7 +177,7 @@ export function Workspace() {
             return [...ss.filter((s) => s.fileName !== file.name), spec].sort((a, b) => a.fileName.localeCompare(b.fileName));
           });
           setActive((a) => a ?? file.name);
-          patchFile(file.name, { status: 'done', rows: profile.rowCount, mode, ms: Math.round(performance.now() - t0) });
+          patchFile(file.name, { status: 'done', rows: profile.rowCount, mode, ms: Math.round(performance.now() - t0), reused: reusedCount });
         } catch (err) {
           patchFile(file.name, { status: 'error', error: err instanceof Error ? err.message : String(err) });
         }
@@ -231,7 +243,7 @@ export function Workspace() {
             <li key={f.name}>
               <span className="mono">{f.name}</span>{' '}
               {f.status === 'profiling' && <span className="muted">profiling… {f.rows.toLocaleString()} rows</span>}
-              {f.status === 'done' && <span className="muted">{f.rows.toLocaleString()} rows · {f.ms} ms · {f.mode === 'worker' ? 'background thread' : 'main thread'}</span>}
+              {f.status === 'done' && <span className="muted">{f.rows.toLocaleString()} rows · {f.ms} ms · {f.mode === 'worker' ? 'background thread' : 'main thread'}{f.reused ? ` · ${f.reused} columns pre-filled from the spec library` : ''}</span>}
               {f.status === 'error' && <span className="status-error">{f.error}</span>}
             </li>
           ))}

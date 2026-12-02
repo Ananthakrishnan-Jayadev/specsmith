@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getAppInfo, type AppInfo } from './api';
 import { Spikes } from './Spikes';
 import { Workspace } from './Workspace';
+import { LibraryPanel } from './LibraryPanel';
 
 type State =
   | { kind: 'loading' }
@@ -55,6 +56,7 @@ export function App() {
       </header>
 
       <Workspace />
+      <LibraryPanel />
 
       <details className="dev">
         <summary>Developer: platform checks</summary>

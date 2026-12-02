@@ -11,6 +11,7 @@ import type { FeedMeta, RunRecord } from '../domain/feed';
 import type { Suggestion } from '../domain/suggestion';
 import type { TestWording } from '../domain/test-plan';
 import type { DriftReport } from '../domain/drift';
+import type { Library } from '../domain/memory';
 import type { KV } from './kv';
 import { deleteJson, getJson, putJson } from './chunked';
 
@@ -87,6 +88,16 @@ export class FeedRepo {
 
   putDrift(feedId: string, reports: DriftReport[]): Promise<void> {
     return putJson(this.kv, `feed:${feedId}:drift`, reports);
+  }
+
+  // shortcut: the whole spec library is one chunked document (one read + one write per publish).
+  // Fine to a few thousand approved columns; move to per-signature keys or Forge SQL beyond that.
+  async getLibrary(): Promise<Library> {
+    return (await getJson<Library>(this.kv, 'memory:library')) ?? {};
+  }
+
+  putLibrary(lib: Library): Promise<void> {
+    return putJson(this.kv, 'memory:library', lib);
   }
 
   deleteFile(feedId: string, fileName: string): Promise<void> {

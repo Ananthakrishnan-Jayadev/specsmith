@@ -24,6 +24,8 @@ import type { TestWording } from '../domain/test-plan';
 import type { DriftItem, DriftReport } from '../domain/drift';
 import { changePageKey, changePageTitle, renderChangePage } from '../render/change-page';
 import { withChangeStories } from '../drift/stories';
+import { indexFeed, searchLibrary as search } from '../memory/library';
+import type { MemoryEntry } from '../domain/memory';
 
 export const TEST_PLAN_PAGE = '__test-plan__';
 
@@ -122,6 +124,8 @@ export async function publishFeed(
   if (!p.dryRun && result.links && (result.links.parent || Object.keys(result.links.pages).length > 0)) {
     const latest = (await r.get(meta.feedId)) ?? meta;
     await r.put({ ...latest, confluence: result.links, updatedAt: now() });
+    // F14: a clean publish is the approval point; remember human-approved values for other feeds.
+    if (result.rows.every((x) => x.status !== 'failed')) await r.putLibrary(indexFeed(await r.getLibrary(), meta, files, now()));
   }
   const run: RunRecord = {
     runId: `${meta.feedId}-${Date.parse(startedAt).toString(36)}`,
@@ -244,6 +248,15 @@ export async function decideChangeSummary(p: { feedId: string; toVersion: number
   );
   await r.putDrift(p.feedId, reports);
   return reports;
+}
+
+export async function lookupMemory(p: { signatures: string[] }): Promise<Record<string, MemoryEntry>> {
+  const lib = await repo().getLibrary();
+  return Object.fromEntries(p.signatures.slice(0, 2000).flatMap((sig) => (lib[sig] ? [[sig, lib[sig]]] : [])));
+}
+
+export async function searchLibrary(p: { q: string }): Promise<MemoryEntry[]> {
+  return search(await repo().getLibrary(), p.q.slice(0, 200));
 }
 
 export async function listRuns(p: { feedId: string }): Promise<RunRecord[]> {

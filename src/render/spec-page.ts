@@ -34,7 +34,7 @@ const legend = () =>
       [{ text: 'Yellow', highlight: COLOURS.yellow }, { text: 'TBD: not decided yet; needs a reviewer.' }],
       [{ text: 'Grey', highlight: COLOURS.grey }, { text: 'Derived by SpecSmith rules from the data; not yet confirmed by a person.' }],
       [{ text: 'Purple', highlight: COLOURS.purple }, { text: 'Suggested by an AI agent and accepted by a reviewer.' }],
-      [{ text: 'No colour' }, { text: 'Set or confirmed by a person, or by site configuration.' }],
+      [{ text: 'No colour' }, { text: 'Set or confirmed by a person, by site configuration, or reused from a column a person approved in another feed.' }],
     ],
   );
 

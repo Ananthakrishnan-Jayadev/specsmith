@@ -6,7 +6,7 @@ import { spikeConfluence } from '../spikes/confluence';
 import { spikeJira } from '../spikes/jira';
 import { spikeStorage } from '../spikes/storage';
 import { queueStatus, startQueueSpike } from '../spikes/queue';
-import { decideSuggestions, decideTestWording, getTestPlan, recordDrift, getDrift, decideChangeSummary, deleteFeed, getFeed, listFeeds, listSuggestions, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
+import { lookupMemory, searchLibrary, decideSuggestions, decideTestWording, getTestPlan, recordDrift, getDrift, decideChangeSummary, deleteFeed, getFeed, listFeeds, listSuggestions, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
 
 const accountOf = (context: Record<string, unknown>): string | null =>
   typeof context['accountId'] === 'string' ? context['accountId'] : null;
@@ -35,6 +35,8 @@ export const handler = makeResolver<SpecSmithApi>({
   getTestPlan: ({ payload }) => getTestPlan(payload),
   decideTestWording: ({ payload }) => decideTestWording(payload),
   recordDrift: ({ payload }) => recordDrift(payload),
+  lookupMemory: ({ payload }) => lookupMemory(payload),
+  searchLibrary: ({ payload }) => searchLibrary(payload),
   getDrift: ({ payload }) => getDrift(payload),
   decideChangeSummary: ({ payload }) => decideChangeSummary(payload),
   spikeConfluence: ({ payload, context }) => spikeConfluence(payload.spaceKey, payload.dryRun, siteUrlOf(context)),
