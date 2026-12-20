@@ -199,17 +199,27 @@ export async function getTestPlan(p: { feedId: string }): Promise<{ checks: Chec
   if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
   const plan = await testPlanOf(r, meta, await r.getFiles(meta));
   const ids = new Set(plan.checks.map((c) => c.id));
-  return { checks: plan.checks, wording: plan.wording, pending: Object.values(plan.stored).filter((w) => w.status === 'pending' && ids.has(w.checkId)) };
+  // Older builds kept drafts in the main map with status 'pending'; show those too.
+  const drafts = { ...Object.fromEntries(Object.entries(plan.stored).filter(([, w]) => w.status === 'pending')), ...(await r.getPendingWording(meta.feedId)) };
+  return { checks: plan.checks, wording: plan.wording, pending: Object.values(drafts).filter((w) => ids.has(w.checkId)) };
 }
 
 export async function decideTestWording(p: { feedId: string; ids: string[]; status: 'accepted' | 'rejected' }): Promise<{ ok: true }> {
   const r = repo();
-  const stored = await r.getWording(p.feedId);
-  for (const id of p.ids) {
-    const w = stored[id];
-    if (w && w.status === 'pending') stored[id] = { ...w, status: p.status };
+  const ids = new Set(p.ids);
+  const stored = new Map(Object.entries(await r.getWording(p.feedId)));
+  const pending = new Map(Object.entries(await r.getPendingWording(p.feedId)));
+  for (const id of ids) {
+    const old = stored.get(id);
+    const draft = pending.get(id) ?? (old?.status === 'pending' ? old : undefined);
+    if (!draft) continue;
+    pending.delete(id);
+    // Accept replaces the live wording; reject keeps whatever was accepted before (or the rules default).
+    if (p.status === 'accepted') stored.set(id, { ...draft, status: 'accepted' });
+    else if (old?.status === 'pending') stored.delete(id);
   }
-  await r.putWording(p.feedId, stored);
+  await r.putPendingWording(p.feedId, Object.fromEntries(pending));
+  await r.putWording(p.feedId, Object.fromEntries(stored));
   return { ok: true };
 }
 

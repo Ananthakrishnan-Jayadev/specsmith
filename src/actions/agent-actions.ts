@@ -93,10 +93,10 @@ export async function saveTestWording(payload: Record<string, unknown>) {
   if (raw === undefined) return { error: 'wording must be a JSON array (it did not parse).' };
   const startedAt = new Date().toISOString();
   const result = validateTestWording(raw, testChecks(await r.getFiles(meta), meta.relationships ?? []), startedAt);
-  const stored = await r.getWording(meta.feedId);
-  // A new pending wording replaces an older pending one; decided ones stay until a new one is accepted.
-  for (const w of result.accepted) if (stored[w.checkId]?.status !== 'accepted') stored[w.checkId] = w;
-  await r.putWording(meta.feedId, stored);
+  // A new draft replaces an older draft; accepted wording stays live until a reviewer accepts the new one.
+  const pending = await r.getPendingWording(meta.feedId);
+  for (const w of result.accepted) pending[w.checkId] = w;
+  await r.putPendingWording(meta.feedId, pending);
   const rows: RunRow[] = [
     ...result.accepted.map((w): RunRow => ({ target: w.checkId, action: 'create', status: 'created', message: `Pending: ${w.title}` })),
     ...result.rejected.map((x): RunRow => ({ target: x.checkId ?? `item ${x.index}`, action: 'none', status: 'failed', message: `Guardrail: ${x.reason}` })),

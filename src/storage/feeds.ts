@@ -59,6 +59,7 @@ export class FeedRepo {
     for (const f of meta.files) await this.deleteFile(feedId, f);
     await deleteJson(this.kv, `feed:${feedId}:suggestions`);
     await deleteJson(this.kv, `feed:${feedId}:wording`);
+    await deleteJson(this.kv, `feed:${feedId}:wording-pending`);
     await deleteJson(this.kv, `feed:${feedId}:drift`);
     const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
     await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
@@ -80,6 +81,15 @@ export class FeedRepo {
 
   putWording(feedId: string, w: Record<string, TestWording>): Promise<void> {
     return putJson(this.kv, `feed:${feedId}:wording`, w);
+  }
+
+  /** Drafts waiting for review, kept apart so a new draft never hides or replaces accepted wording. */
+  async getPendingWording(feedId: string): Promise<Record<string, TestWording>> {
+    return (await getJson<Record<string, TestWording>>(this.kv, `feed:${feedId}:wording-pending`)) ?? {};
+  }
+
+  putPendingWording(feedId: string, w: Record<string, TestWording>): Promise<void> {
+    return putJson(this.kv, `feed:${feedId}:wording-pending`, w);
   }
 
   async getDrift(feedId: string): Promise<DriftReport[]> {
