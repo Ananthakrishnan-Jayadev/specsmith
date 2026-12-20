@@ -8,6 +8,22 @@ modules:
       resource: main
       resolver:
         function: resolver
+  # F16: live feed status. Same Custom UI bundle and resolver; main.tsx renders StatusView for these moduleKeys.
+  macro:
+    - key: specsmith-status-macro
+      title: SpecSmith status
+      description: Live status of the SpecSmith feed this page belongs to (version, sign-off, TBD, PII, test coverage, drift).
+      resource: main
+      resolver:
+        function: resolver
+      layout: block
+  jira:issuePanel:
+    - key: specsmith-issue-panel
+      title: SpecSmith
+      icon: resource:main;icon.svg
+      resource: main
+      resolver:
+        function: resolver
   rovo:agent:
     - key: specsmith-ping-agent
       name: SpecSmith Ping
