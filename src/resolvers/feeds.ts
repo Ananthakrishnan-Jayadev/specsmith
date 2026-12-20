@@ -41,6 +41,16 @@ async function testPlanOf(r: FeedRepo, meta: FeedMeta, files: FileSpec[]) {
 }
 
 const repo = () => new FeedRepo(forgeKV);
+
+/** F8/F9: accepted agent notes for the published pages, sorted so output stays deterministic. */
+async function reviewNotesOf(r: FeedRepo, feedId: string) {
+  const notes = (await r.getLinkNotes(feedId)).filter((n) => n.status === 'accepted');
+  const reviewNotes: Record<string, string[]> = {};
+  for (const f of (await r.getFindings(feedId)).filter((x) => x.status === 'accepted').sort((a, b) => a.id.localeCompare(b.id))) {
+    (reviewNotes[f.file] ??= []).push(`[${f.severity}] ${f.column ? `${f.column}: ` : ''}${f.message}`);
+  }
+  return { relationshipNotes: Object.fromEntries(notes.map((n) => [n.relationshipId, n.note])), reviewNotes };
+}
 const now = () => new Date().toISOString();
 
 export async function saveFeed(p: { feedId: string | null; name: string; fileNames: string[]; relationships: Relationship[] }): Promise<FeedMeta> {
@@ -115,6 +125,7 @@ export async function publishFeed(
       feedId: meta.feedId, feedName: meta.name, files, spaceKey: p.spaceKey, links: meta.confluence,
       exports: exportPack(meta.feedId, meta.name, files, meta.relationships ?? []),
       relationships: meta.relationships ?? [],
+      ...(await reviewNotesOf(r, meta.feedId)),
       extraPages: [
         { key: TEST_PLAN_PAGE, title: testPlanTitle(meta.name), body: renderTestPlanPage(meta.name, files, plan.checks, plan.wording, issues) },
         ...(await r.getDrift(meta.feedId)).map((d) => ({ key: changePageKey(d.toVersion), title: changePageTitle(meta.name, d), body: renderChangePage(d, files, plan.checks) })),

@@ -8,6 +8,7 @@ import { spikeStorage } from '../spikes/storage';
 import { queueStatus, startQueueSpike } from '../spikes/queue';
 import { getSignoff, setSignoff, completeSignoff, lookupMemory, searchLibrary, decideSuggestions, decideTestWording, getTestPlan, recordDrift, getDrift, decideChangeSummary, deleteFeed, getFeed, listFeeds, listSuggestions, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
 import { getStatus } from './status';
+import { getReview, decideLinkNote, decideFindings } from './agents';
 
 const accountOf = (context: Record<string, unknown>): string | null =>
   typeof context['accountId'] === 'string' ? context['accountId'] : null;
@@ -44,6 +45,9 @@ export const handler = makeResolver<SpecSmithApi>({
   getSignoff: ({ payload }) => getSignoff(payload),
   setSignoff: ({ payload, context }) => setSignoff(payload, { accountId: accountOf(context) }),
   completeSignoff: ({ payload, context }) => completeSignoff(payload, { accountId: accountOf(context), siteUrl: siteUrlOf(context) }),
+  getReview: ({ payload }) => getReview(payload),
+  decideLinkNote: ({ payload }) => decideLinkNote(payload),
+  decideFindings: ({ payload }) => decideFindings(payload),
   spikeConfluence: ({ payload, context }) => spikeConfluence(payload.spaceKey, payload.dryRun, siteUrlOf(context)),
   spikeJira: ({ payload, context }) => spikeJira(payload.projectKey, payload.dryRun, payload.pageUrl, siteUrlOf(context)),
   spikeStorage: () => spikeStorage(),

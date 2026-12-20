@@ -13,5 +13,7 @@
     "<\\s*/?\\s*[a-z!]",
     "https?://",
     "\\{\\{|\\}\\}"
-  ]
+  ],
+  "linkScout": { "maxNotes": 50, "maxNote": 200 },
+  "specCritic": { "maxFindings": 25, "maxMessage": 200 }
 }

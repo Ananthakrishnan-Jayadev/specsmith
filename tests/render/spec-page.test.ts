@@ -5,6 +5,8 @@ import { buildFileSpec } from '../../src/spec/build';
 import { editField } from '../../src/spec/edit';
 import { fileTitle, parentTitle, renderFilePage, renderParentPage } from '../../src/render/spec-page';
 import { COLOURS } from '../../src/render/storage';
+import { demoFeed } from '../helpers/demo';
+import { detectRelationships } from '../../src/rules/relationships';
 
 const spec = () => buildFileSpec(profileRows('customers.csv', [['cust_id', 'email', '<b>x</b>'], ['C1', 'a@x.io', '1'], ['C2', 'b@x.io', '2']]), defaultConfig);
 
@@ -55,5 +57,22 @@ describe('renderFilePage sign-off', () => {
     expect(html).toContain('Changes requested: Fix &lt;b&gt;');
     expect(renderFilePage('Retail', spec())).toContain('<ac:parameter ac:name="title">DRAFT</ac:parameter>');
     expect(renderFilePage('Retail', spec(), { state: 'approved', reviewer: 'D', changed: true })).toContain('changed after it was approved');
+  });
+});
+
+describe('agent notes on published pages (F8/F9)', () => {
+  const fs = demoFeed();
+  const rels = detectRelationships(fs);
+  it('adds a Link Scout note column only when a note is accepted', () => {
+    expect(renderParentPage('Retail', fs, { relationships: rels })).not.toContain('Link Scout note');
+    const html = renderParentPage('Retail', fs, { relationships: rels, relationshipNotes: { [rels[0]?.id ?? '']: 'Looks <real>' } });
+    expect(html).toContain('Link Scout note');
+    expect(html).toContain('Looks &lt;real&gt;');
+  });
+  it('adds review notes to the file page only when there are some', () => {
+    const spec = fs[0];
+    if (!spec) throw new Error('no spec');
+    expect(renderFilePage('Retail', spec)).not.toContain('Review notes');
+    expect(renderFilePage('Retail', spec, undefined, ['[info] open_dt: vague'])).toContain('Review notes');
   });
 });

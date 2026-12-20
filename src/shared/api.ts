@@ -24,6 +24,8 @@ export type { StatusResult, FeedStatus } from '../status/summary';
 export type { MemoryEntry } from '../domain/memory';
 export type { DriftItem, DriftReport } from '../domain/drift';
 export type { Check } from '../rules/checks';
+import type { CriticFinding, RelationshipNote } from '../domain/review';
+export type { CriticFinding, RelationshipNote } from '../domain/review';
 
 export type { FeedMeta, RunRecord, RunRow, RowStatus, SignoffState, SignoffView, FileSignoffView } from '../domain/feed';
 import type { SignoffState, SignoffView } from '../domain/feed';
@@ -96,6 +98,9 @@ export type SpecSmithApi = {
   getSignoff: (p: { feedId: string }) => SignoffView;
   setSignoff: (p: { feedId: string; file: string; state: SignoffState; reviewer?: string | null; note?: string }) => SignoffView;
   completeSignoff: (p: { feedId: string; dryRun: boolean }) => RunRecord;
+  getReview: (p: { feedId: string }) => { notes: RelationshipNote[]; findings: CriticFinding[] };
+  decideLinkNote: (p: { feedId: string; relationshipId: string; status: 'accepted' | 'rejected' }) => RelationshipNote[];
+  decideFindings: (p: { feedId: string; ids: string[]; status: 'accepted' | 'dismissed' }) => CriticFinding[];
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

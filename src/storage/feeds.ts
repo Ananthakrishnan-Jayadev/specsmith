@@ -12,6 +12,7 @@ import type { Suggestion } from '../domain/suggestion';
 import type { TestWording } from '../domain/test-plan';
 import type { DriftReport } from '../domain/drift';
 import type { Library } from '../domain/memory';
+import type { CriticFinding, RelationshipNote } from '../domain/review';
 import type { KV } from './kv';
 import { deleteJson, getJson, putJson } from './chunked';
 
@@ -61,6 +62,8 @@ export class FeedRepo {
     await deleteJson(this.kv, `feed:${feedId}:wording`);
     await deleteJson(this.kv, `feed:${feedId}:wording-pending`);
     await deleteJson(this.kv, `feed:${feedId}:drift`);
+    await deleteJson(this.kv, `feed:${feedId}:link-notes`);
+    await deleteJson(this.kv, `feed:${feedId}:findings`);
     const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
     await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
     await this.kv.delete(feedKey(feedId));
@@ -98,6 +101,24 @@ export class FeedRepo {
 
   putDrift(feedId: string, reports: DriftReport[]): Promise<void> {
     return putJson(this.kv, `feed:${feedId}:drift`, reports);
+  }
+
+  /** F8: Link Scout notes; at most one pending and one accepted per relationship. */
+  async getLinkNotes(feedId: string): Promise<RelationshipNote[]> {
+    return (await getJson<RelationshipNote[]>(this.kv, `feed:${feedId}:link-notes`)) ?? [];
+  }
+
+  putLinkNotes(feedId: string, notes: RelationshipNote[]): Promise<void> {
+    return putJson(this.kv, `feed:${feedId}:link-notes`, notes);
+  }
+
+  /** F9: Spec Critic findings, pending or accepted (dismissed ones are dropped). */
+  async getFindings(feedId: string): Promise<CriticFinding[]> {
+    return (await getJson<CriticFinding[]>(this.kv, `feed:${feedId}:findings`)) ?? [];
+  }
+
+  putFindings(feedId: string, findings: CriticFinding[]): Promise<void> {
+    return putJson(this.kv, `feed:${feedId}:findings`, findings);
   }
 
   // shortcut: the whole spec library is one chunked document (one read + one write per publish).

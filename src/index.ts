@@ -7,3 +7,4 @@ export { handler } from './resolvers';
 export { spikeConsumer } from './spikes/queue';
 export { getFeedColumns, saveSuggestions, getTestChecks, saveTestWording, getDriftReport, saveChangeSummary } from './actions/agent-actions';
 export { searchColumns, getFeedSpec, listFeeds } from './actions/library-actions';
+export { getRelationshipCandidates, saveRelationshipNotes, getSpecForReview, saveFindings } from './actions/review-actions';
