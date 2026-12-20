@@ -23,7 +23,8 @@ export type { MemoryEntry } from '../domain/memory';
 export type { DriftItem, DriftReport } from '../domain/drift';
 export type { Check } from '../rules/checks';
 
-export type { FeedMeta, RunRecord, RunRow, RowStatus } from '../domain/feed';
+export type { FeedMeta, RunRecord, RunRow, RowStatus, SignoffState, SignoffView, FileSignoffView } from '../domain/feed';
+import type { SignoffState, SignoffView } from '../domain/feed';
 export type { FileSpec } from '../domain/spec';
 
 export interface AppInfo {
@@ -88,6 +89,9 @@ export type SpecSmithApi = {
   decideChangeSummary: (p: { feedId: string; toVersion: number; status: 'accepted' | 'rejected' }) => DriftReport[];
   lookupMemory: (p: { signatures: string[] }) => Record<string, MemoryEntry>;
   searchLibrary: (p: { q: string }) => MemoryEntry[];
+  getSignoff: (p: { feedId: string }) => SignoffView;
+  setSignoff: (p: { feedId: string; file: string; state: SignoffState; reviewer?: string | null; note?: string }) => SignoffView;
+  completeSignoff: (p: { feedId: string; dryRun: boolean }) => RunRecord;
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

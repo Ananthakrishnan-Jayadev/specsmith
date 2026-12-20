@@ -1,4 +1,4 @@
-import type { IssueSnapshot, IssueTypeMeta, JiraPort, NewIssue } from '../../src/gatekeeper/jira-port';
+import type { IssueSnapshot, IssueTransition, IssueTypeMeta, JiraPort, NewIssue } from '../../src/gatekeeper/jira-port';
 import type { AdfDoc } from '../../src/render/adf';
 
 interface FakeIssue extends IssueSnapshot {
@@ -19,6 +19,11 @@ export class FakeJira implements JiraPort {
     { id: '3', name: 'Subtask', hierarchyLevel: -1, subtask: true },
   ];
   fields = [{ fieldId: 'customfield_10016', name: 'Story point estimate' }];
+  statusCategories: Record<string, string> = { 'To Do': 'new', 'In Progress': 'indeterminate', Done: 'done' };
+  transitions: IssueTransition[] = [
+    { id: '11', name: 'Start', toName: 'In Progress', toCategory: 'indeterminate' },
+    { id: '31', name: 'Finish', toName: 'Done', toCategory: 'done' },
+  ];
   writes = 0;
   failCreateFor = new Set<string>();
   private n = 1;
@@ -63,6 +68,20 @@ export class FakeJira implements JiraPort {
   }
   async upsertRemoteLink(key: string, globalId: string, url: string) {
     this.remote.set(globalId, { key, url });
+  }
+  async getStatus(key: string) {
+    const i = this.issues.get(key);
+    return i ? { name: i.status, category: this.statusCategories[i.status] ?? 'new' } : null;
+  }
+  async getTransitions() {
+    return this.transitions;
+  }
+  async transitionIssue(key: string, id: string) {
+    const i = this.issues.get(key);
+    const t = this.transitions.find((x) => x.id === id);
+    if (!i || !t) throw new Error('HTTP 400');
+    this.writes++;
+    i.status = t.toName;
   }
   browseUrl(key: string) {
     return `https://x/browse/${key}`;

@@ -46,3 +46,14 @@ describe('delivery link', () => {
     expect(renderParentPage('Retail', [spec()], { delivery: { epicKey: 'SSD-1', epicUrl: 'javascript:alert(1)' } })).not.toContain('javascript:');
   });
 });
+
+describe('renderFilePage sign-off', () => {
+  it('shows the status macro, reviewer and requested changes, escaped', () => {
+    const html = renderFilePage('Retail', spec(), { state: 'changes-requested', reviewer: 'Dana <owner>', note: 'Fix <b>', changed: false });
+    expect(html).toContain('<ac:parameter ac:name="colour">Yellow</ac:parameter><ac:parameter ac:name="title">CHANGES REQUESTED</ac:parameter>');
+    expect(html).toContain('Reviewer: Dana &lt;owner&gt;');
+    expect(html).toContain('Changes requested: Fix &lt;b&gt;');
+    expect(renderFilePage('Retail', spec())).toContain('<ac:parameter ac:name="title">DRAFT</ac:parameter>');
+    expect(renderFilePage('Retail', spec(), { state: 'approved', reviewer: 'D', changed: true })).toContain('changed after it was approved');
+  });
+});

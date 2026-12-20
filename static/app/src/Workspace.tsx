@@ -15,6 +15,7 @@ import { RelationshipsPanel } from './RelationshipsPanel';
 import { SuggestionsPanel } from './SuggestionsPanel';
 import { TestPlanPanel } from './TestPlanPanel';
 import { DriftPanel } from './DriftPanel';
+import { SignoffPanel } from './SignoffPanel';
 import { diffFileSpec, numberItems, renameMap } from '../../../src/drift/diff';
 import type { DriftItem } from '../../../src/domain/drift';
 import { applyMemory, signatureOf } from '../../../src/memory/library';
@@ -272,6 +273,7 @@ export function Workspace() {
           <SuggestionsPanel feed={feed} specs={specs} setSpecs={setSpecs} save={save} />
           <DriftPanel feed={feed} pending={Object.keys(drift).sort().flatMap((f) => drift[f] ?? [])} refreshKey={runsVersion} save={save} />
           <TestPlanPanel feed={feed} revision={runsVersion} save={save} />
+          <SignoffPanel feed={feed} revision={revision} save={save} onRun={afterRun} />
           <RelationshipsPanel specs={specs} relationships={relationships} canDetect={canDetect} onChange={setRelationships} />
           <PublishPanel feed={feed} revision={revision} save={save} onRun={afterRun} />
           <StoriesPanel feed={feed} revision={revision} save={save} onRun={afterRun} />

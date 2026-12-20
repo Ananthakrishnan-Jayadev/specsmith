@@ -2,7 +2,7 @@
  * Feed endpoints: save/load specs, publish through the Gatekeeper, run log.
  * Thin glue: validation + repo + gatekeeper. Logic lives in pure modules.
  */
-import type { FeedMeta, RunRecord } from '../domain/feed';
+import type { FeedMeta, RunRecord, SignoffState, SignoffView } from '../domain/feed';
 import { countRows } from '../domain/feed';
 import type { FileSpec } from '../domain/spec';
 import type { Relationship } from '../domain/relationship';
@@ -27,6 +27,9 @@ import { withChangeStories } from '../drift/stories';
 import { approvedColumns, indexFeed, searchLibrary as search } from '../memory/library';
 import type { RunRow } from '../domain/feed';
 import type { MemoryEntry } from '../domain/memory';
+import { NEXT_STATES, allApproved, changedSinceApproval, stateOf, transition } from '../signoff/workflow';
+import { completeSignoffStory } from '../gatekeeper/signoff';
+import type { PageSignoff } from '../render/spec-page';
 
 export const TEST_PLAN_PAGE = '__test-plan__';
 
@@ -117,6 +120,7 @@ export async function publishFeed(
         ...(await r.getDrift(meta.feedId)).map((d) => ({ key: changePageKey(d.toVersion), title: changePageTitle(meta.name, d), body: renderChangePage(d, files, plan.checks) })),
       ],
       version: meta.version ?? 1,
+      signoff: pageSignoff(meta, files),
       ...(meta.jira?.epic ? { delivery: { epicKey: meta.jira.epic.key, ...(meta.jira.epic.url ? { epicUrl: meta.jira.epic.url } : {}) } } : {}),
     },
     { dryRun: p.dryRun },
@@ -141,6 +145,78 @@ export async function publishFeed(
     finishedAt: now(),
     rows: result.rows,
     counts: countRows(result.rows),
+  };
+  await r.addRun(run);
+  return run;
+}
+
+/** F15: the sign-off block each file page shows. */
+function pageSignoff(meta: FeedMeta, files: FileSpec[]): Record<string, PageSignoff> {
+  return Object.fromEntries(files.map((f) => {
+    const s = meta.signoff?.[f.fileName];
+    return [f.fileName, { state: stateOf(meta, f.fileName), reviewer: s?.reviewer ?? null, ...(s?.note ? { note: s.note } : {}), changed: changedSinceApproval(s, f) }];
+  }));
+}
+
+const SIGNOFF_STORY = 'requirements-signoff';
+
+function signoffView(meta: FeedMeta, files: FileSpec[]): SignoffView {
+  return {
+    files: meta.files.map((file) => {
+      const s = meta.signoff?.[file];
+      const state = stateOf(meta, file);
+      return { file, state, signoff: s ?? null, changed: changedSinceApproval(s, files.find((f) => f.fileName === file)), next: NEXT_STATES[state] };
+    }),
+    allApproved: allApproved(meta, files),
+    storyKey: meta.jira?.stories[SIGNOFF_STORY]?.key ?? null,
+  };
+}
+
+export async function getSignoff(p: { feedId: string }): Promise<SignoffView> {
+  const { meta, files } = await getFeed(p);
+  return signoffView(meta, files);
+}
+
+export async function setSignoff(
+  p: { feedId: string; file: string; state: SignoffState; reviewer?: string | null; note?: string },
+  ctx: { accountId: string | null },
+): Promise<SignoffView> {
+  if (p.reviewer !== undefined && p.reviewer !== null && typeof p.reviewer !== 'string') throw new Error('Reviewer must be text.');
+  if (p.note !== undefined && typeof p.note !== 'string') throw new Error('Note must be text.');
+  const r = repo();
+  const meta = await r.get(p.feedId);
+  if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
+  const files = await r.getFiles(meta);
+  const spec = files.find((f) => f.fileName === p.file);
+  if (!spec) throw new Error(`${p.file} is not part of feed ${meta.name}. Save the feed first.`);
+  const next = transition(meta.signoff?.[p.file], { state: p.state, ...(p.reviewer !== undefined ? { reviewer: p.reviewer } : {}), ...(p.note !== undefined ? { note: p.note } : {}) }, spec, ctx.accountId, now());
+  // Re-read so a concurrent publish's links or another file's sign-off are kept.
+  const latest = (await r.get(meta.feedId)) ?? meta;
+  const saved: FeedMeta = { ...latest, signoff: { ...(latest.signoff ?? {}), [p.file]: next }, updatedAt: now() };
+  await r.put(saved);
+  return signoffView(saved, files);
+}
+
+/** F15: once every file is approved, moves the "Requirements sign-off" story to Done (dry run first). */
+export async function completeSignoff(p: { feedId: string; dryRun: boolean }, ctx: { accountId: string | null; siteUrl: string | null }): Promise<RunRecord> {
+  const r = repo();
+  const meta = await r.get(p.feedId);
+  if (!meta) throw new Error(`Feed ${p.feedId} not found.`);
+  const files = await r.getFiles(meta);
+  const startedAt = now();
+  const row: RunRow = allApproved(meta, files)
+    ? await completeSignoffStory(jiraPort(ctx.siteUrl), meta.jira?.stories[SIGNOFF_STORY], { dryRun: p.dryRun })
+    : { target: 'Story: requirements sign-off', action: 'none', status: 'failed', message: 'Not every file is approved (or a spec changed since approval). Finish the review first.' };
+  const run: RunRecord = {
+    runId: `${meta.feedId}-g${Date.parse(startedAt).toString(36)}`,
+    feedId: meta.feedId,
+    kind: 'signoff',
+    dryRun: p.dryRun,
+    actor: ctx.accountId,
+    startedAt,
+    finishedAt: now(),
+    rows: [row],
+    counts: countRows([row]),
   };
   await r.addRun(run);
   return run;
