@@ -53,6 +53,23 @@ export interface FeedMeta {
   relationships?: Relationship[];
   /** Spec version; bumped when a new extract with schema drift is saved (F13). Missing = 1. */
   version?: number;
+  /** F15 review and sign-off, keyed by file name. Missing = draft. */
+  signoff?: Record<string, FileSignoff>;
+}
+
+export type SignoffState = 'draft' | 'in-review' | 'changes-requested' | 'approved';
+
+export interface FileSignoff {
+  state: SignoffState;
+  /** Who should review (free text, e.g. the data owner's name). */
+  reviewer: string | null;
+  /** accountId of whoever last changed the state. */
+  updatedBy: string | null;
+  updatedAt: string;
+  /** Reviewer's note, e.g. what needs changing. */
+  note?: string;
+  /** sha256 of the file spec when it was approved; a different current hash means "changed since approval". */
+  approvedHash?: string;
 }
 
 export type RowStatus = 'created' | 'updated' | 'skipped' | 'failed' | 'dry-run';
