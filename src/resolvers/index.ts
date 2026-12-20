@@ -7,6 +7,7 @@ import { spikeJira } from '../spikes/jira';
 import { spikeStorage } from '../spikes/storage';
 import { queueStatus, startQueueSpike } from '../spikes/queue';
 import { lookupMemory, searchLibrary, decideSuggestions, decideTestWording, getTestPlan, recordDrift, getDrift, decideChangeSummary, deleteFeed, getFeed, listFeeds, listSuggestions, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
+import { getStatus } from './status';
 
 const accountOf = (context: Record<string, unknown>): string | null =>
   typeof context['accountId'] === 'string' ? context['accountId'] : null;
@@ -20,6 +21,7 @@ const siteUrlOf = (context: Record<string, unknown>): string | null =>
  */
 export const handler = makeResolver<SpecSmithApi>({
   getAppInfo: ({ context }) => buildAppInfo(context, new Date()),
+  getStatus: ({ context }) => getStatus(context),
   listTargets: () => listTargets(),
   listSpaces: () => listTargets(),
   listFeeds: () => listFeeds(),
