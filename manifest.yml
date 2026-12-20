@@ -242,13 +242,6 @@ modules:
       description: >
         Returns one SpecSmith feed's version, files, published space and column facts (types, classification,
         descriptions, shapes, counts; no sample values). Give feedId or the exact feed name.
-    - key: get-relationship-candidates
-      name: Get SpecSmith relationship candidates
-      function: agentRelationships
-      actionVerb: GET
-      description: >
-        Returns the relationship (foreign key) candidates SpecSmith's rules found for a feed, with
-        overlap statistics and facts for the involved columns (never sample values).
       inputs:
         feedId:
           title: Feed ID
@@ -272,6 +265,17 @@ modules:
           type: string
           required: false
           description: Optional text the feed name must contain
+    - key: get-relationship-candidates
+      name: Get SpecSmith relationship candidates
+      function: agentRelationships
+      actionVerb: GET
+      description: >
+        Returns the relationship (foreign key) candidates SpecSmith's rules found for a feed, with
+        overlap statistics and facts for the involved columns (never sample values).
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
           required: true
           description: The SpecSmith Feed ID shown in the app
     - key: save-relationship-notes
