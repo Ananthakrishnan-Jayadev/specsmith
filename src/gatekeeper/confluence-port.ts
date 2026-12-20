@@ -15,6 +15,8 @@ export interface WrittenPage {
 export interface PageOwner {
   feedId: string;
   file: string;
+  /** F15: the file's sign-off state, stored in the same page property for other tools to read. */
+  signoff?: string;
 }
 
 export interface ConfluencePort {

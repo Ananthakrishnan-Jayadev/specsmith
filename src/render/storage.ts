@@ -51,8 +51,13 @@ export function attachedImage(filename: string): string {
 }
 
 /** Confluence info panel macro. `inner` must already be storage format. */
-export function infoPanel(inner: string): string {
-  return `<ac:structured-macro ac:name="info"><ac:rich-text-body>${inner}</ac:rich-text-body></ac:structured-macro>`;
+export function infoPanel(inner: string, kind: 'info' | 'note' | 'warning' = 'info'): string {
+  return `<ac:structured-macro ac:name="${kind}"><ac:rich-text-body>${inner}</ac:rich-text-body></ac:structured-macro>`;
+}
+
+/** Confluence's built-in status lozenge. */
+export function statusMacro(title: string, colour: 'Grey' | 'Blue' | 'Yellow' | 'Green' | 'Red'): string {
+  return `<ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${colour}</ac:parameter><ac:parameter ac:name="title">${escapeXml(title)}</ac:parameter></ac:structured-macro>`;
 }
 
 /** Lists the page's child pages. */

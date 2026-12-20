@@ -27,6 +27,14 @@ export interface NewIssue {
   points?: { fieldId: string; value: number };
 }
 
+export interface IssueTransition {
+  id: string;
+  name: string;
+  toName: string;
+  /** Jira status category key of the target status: new | indeterminate | done. */
+  toCategory: string;
+}
+
 export interface JiraPort {
   getProject(key: string): Promise<{ id: string; key: string } | null>;
   getIssueTypes(projectKey: string): Promise<IssueTypeMeta[]>;
@@ -41,5 +49,9 @@ export interface JiraPort {
   linkBlocks(blockerKey: string, blockedKey: string): Promise<void>;
   /** Idempotent: same globalId updates the existing remote link. */
   upsertRemoteLink(issueKey: string, globalId: string, url: string, title: string): Promise<void>;
+  /** Current status name and category key; null when the issue doesn't exist. */
+  getStatus(key: string): Promise<{ name: string; category: string } | null>;
+  getTransitions(key: string): Promise<IssueTransition[]>;
+  transitionIssue(key: string, transitionId: string): Promise<void>;
   browseUrl(key: string): string | undefined;
 }

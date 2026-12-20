@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto';
 import type { ConfluenceLinks, PageLink, RunRow } from '../domain/feed';
 import type { FileSpec } from '../domain/spec';
-import { fileTitle, parentTitle, renderFilePage, renderParentPage, type Delivery } from '../render/spec-page';
+import { fileTitle, parentTitle, renderFilePage, renderParentPage, type Delivery, type PageSignoff } from '../render/spec-page';
 import { VersionConflictError, type ConfluencePort, type PageInfo } from './confluence-port';
 import { planAttachment } from './attachment-plan';
 import type { ExportFile } from '../exporters';
@@ -39,6 +39,8 @@ export interface PublishInput {
   extraPages?: { key: string; title: string; body: string }[];
   /** Spec version shown on the parent page (F13). */
   version?: number;
+  /** F15 sign-off per file name; missing = draft. */
+  signoff?: Record<string, PageSignoff>;
 }
 
 interface Target {
@@ -71,7 +73,7 @@ function targetsFor(input: PublishInput): Target[] {
       ...(input.version && input.version > 1 ? { version: input.version } : {}),
       ...((input.exports ?? []).some((e) => e.name === 'erd.svg') ? { erdFile: 'erd.svg' } : {}),
     })),
-    ...[...input.files].sort((a, b) => a.fileName.localeCompare(b.fileName)).map((f) => mk(f.fileName, fileTitle(input.feedName, f), renderFilePage(input.feedName, f))),
+    ...[...input.files].sort((a, b) => a.fileName.localeCompare(b.fileName)).map((f) => mk(f.fileName, fileTitle(input.feedName, f), renderFilePage(input.feedName, f, input.signoff?.[f.fileName]))),
     ...(input.extraPages ?? []).map((p) => mk(p.key, p.title, p.body)),
   ];
 }
@@ -204,7 +206,8 @@ export async function publishSpecPages(port: ConfluencePort, input: PublishInput
 
       let note = '';
       try {
-        await port.setOwner(written.id, { feedId: input.feedId, file: t.key });
+        const signoff = input.signoff?.[t.key]?.state;
+        await port.setOwner(written.id, { feedId: input.feedId, file: t.key, ...(signoff ? { signoff } : {}) });
       } catch (e) {
         note = ` (warning: could not record ownership: ${errText(e)})`;
       }

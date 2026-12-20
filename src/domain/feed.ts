@@ -72,6 +72,24 @@ export interface FileSignoff {
   approvedHash?: string;
 }
 
+/** F15: what the sign-off panel shows per file (computed by the backend). */
+export interface FileSignoffView {
+  file: string;
+  state: SignoffState;
+  signoff: FileSignoff | null;
+  /** Approved, but the spec changed since. */
+  changed: boolean;
+  /** States this file may move to next. */
+  next: SignoffState[];
+}
+
+export interface SignoffView {
+  files: FileSignoffView[];
+  allApproved: boolean;
+  /** Key of the "Requirements sign-off" Jira story, once planned. */
+  storyKey: string | null;
+}
+
 export type RowStatus = 'created' | 'updated' | 'skipped' | 'failed' | 'dry-run';
 export type RowAction = 'create' | 'update' | 'skip' | 'none';
 
@@ -88,7 +106,7 @@ export interface RunRow {
 export interface RunRecord {
   runId: string;
   feedId: string;
-  kind: 'publish-confluence' | 'plan-stories' | 'agent-suggestions';
+  kind: 'publish-confluence' | 'plan-stories' | 'agent-suggestions' | 'signoff';
   dryRun: boolean;
   actor: string | null;
   startedAt: string;

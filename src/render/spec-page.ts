@@ -6,7 +6,8 @@ import type { ColumnSpec, FieldValue, FileSpec } from '../domain/spec';
 import { formatType, specStats } from '../spec/edit';
 import type { Relationship } from '../domain/relationship';
 import { allFindings, formatMasking, maskingFor } from '../rules/masking';
-import { COLOURS, attachedImage, attachmentLink, bulletList, childrenMacro, escapeXml, externalLink, heading, infoPanel, paragraph, table, type Cell } from './storage';
+import { COLOURS, attachedImage, attachmentLink, bulletList, childrenMacro, escapeXml, externalLink, heading, infoPanel, paragraph, statusMacro, table, type Cell } from './storage';
+import type { SignoffState } from '../domain/feed';
 
 export const parentTitle = (feedName: string) => `${feedName}: Feed Spec`;
 export const fileTitle = (feedName: string, spec: FileSpec) => `${feedName}: ${spec.tableName.value}`;
@@ -116,7 +117,30 @@ export function renderParentPage(feedName: string, files: FileSpec[], opts: Pare
   ].join('');
 }
 
-export function renderFilePage(feedName: string, spec: FileSpec): string {
+/** F15: what the file page shows about review. `changed` = approved, but the spec changed since. */
+export interface PageSignoff {
+  state: SignoffState;
+  reviewer: string | null;
+  note?: string;
+  changed: boolean;
+}
+
+const STATUS: Record<SignoffState, [string, 'Grey' | 'Blue' | 'Yellow' | 'Green']> = {
+  draft: ['DRAFT', 'Grey'],
+  'in-review': ['IN REVIEW', 'Blue'],
+  'changes-requested': ['CHANGES REQUESTED', 'Yellow'],
+  approved: ['APPROVED', 'Green'],
+};
+
+function signoffSection(s: PageSignoff): string[] {
+  const [title, colour] = STATUS[s.state];
+  const out = [`<p><strong>Sign-off:</strong> ${statusMacro(title, colour)} Reviewer: ${escapeXml(s.reviewer ?? 'not assigned')}</p>`];
+  if (s.changed) out.push(infoPanel(paragraph('The spec changed after it was approved. It needs to be reviewed again.'), 'warning'));
+  if (s.note) out.push(infoPanel(paragraph(`${s.state === 'changes-requested' ? 'Changes requested' : 'Reviewer note'}: ${s.note}`), s.state === 'changes-requested' ? 'warning' : 'note'));
+  return out;
+}
+
+export function renderFilePage(feedName: string, spec: FileSpec, signoff: PageSignoff = { state: 'draft', reviewer: null, changed: false }): string {
   const cols = [...spec.columns].sort((a, b) => a.position - b.position);
   const pk = cols.find((c) => c.primaryKey.value);
   const rows = cols.map((c: ColumnSpec): Cell[] => [
@@ -132,6 +156,7 @@ export function renderFilePage(feedName: string, spec: FileSpec): string {
   ]);
   const parts = [
     notice(),
+    ...signoffSection(signoff),
     heading(2, 'Overview'),
     paragraph(`Feed: ${feedName}. Source file: ${spec.fileName}. Target table: ${spec.tableName.value}. Rows profiled: ${spec.rowCount.toLocaleString('en-US')}. Primary key: ${pk ? pk.targetName.value : 'none identified'}.`),
     heading(2, 'Columns'),

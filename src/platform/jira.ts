@@ -1,8 +1,9 @@
 /** JiraPort over the real REST API (v3), always as the current user. */
 import { route } from '@forge/api';
-import type { IssueSnapshot, IssueTypeMeta, JiraPort } from '../gatekeeper/jira-port';
+import type { IssueSnapshot, IssueTransition, IssueTypeMeta, JiraPort } from '../gatekeeper/jira-port';
 import { callProduct, describeError } from './product-api';
 
+interface RawStatus { name?: string; statusCategory?: { key?: string } }
 interface RawIssue { id: string; key: string; fields?: { summary?: string; description?: unknown; labels?: string[] } }
 
 const snap = (i: RawIssue): IssueSnapshot => ({
@@ -86,6 +87,25 @@ export function jiraPort(siteUrl: string | null): JiraPort {
 
     async upsertRemoteLink(issueKey, globalId, url, title) {
       const r = await callProduct('jira', route`/rest/api/3/issue/${issueKey}/remotelink`, { method: 'POST', json: { globalId, object: { url, title } } });
+      if (!r.ok) throw fail(r);
+    },
+
+    async getStatus(key) {
+      const r = await callProduct<{ fields?: { status?: RawStatus } }>('jira', route`/rest/api/3/issue/${key}?fields=status`);
+      if (r.status === 404) return null;
+      if (!r.ok || !r.data) throw fail(r);
+      const st = r.data.fields?.status;
+      return { name: st?.name ?? '', category: st?.statusCategory?.key ?? '' };
+    },
+
+    async getTransitions(key) {
+      const r = await callProduct<{ transitions?: { id: string; name: string; to?: RawStatus }[] }>('jira', route`/rest/api/3/issue/${key}/transitions`);
+      if (!r.ok) throw fail(r);
+      return (r.data?.transitions ?? []).map((t): IssueTransition => ({ id: t.id, name: t.name, toName: t.to?.name ?? '', toCategory: t.to?.statusCategory?.key ?? '' }));
+    },
+
+    async transitionIssue(key, transitionId) {
+      const r = await callProduct('jira', route`/rest/api/3/issue/${key}/transitions`, { method: 'POST', json: { transition: { id: transitionId } } });
       if (!r.ok) throw fail(r);
     },
 
