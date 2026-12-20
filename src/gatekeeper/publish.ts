@@ -39,6 +39,10 @@ export interface PublishInput {
   extraPages?: { key: string; title: string; body: string }[];
   /** Spec version shown on the parent page (F13). */
   version?: number;
+  /** F8: accepted Link Scout notes by relationship id. */
+  relationshipNotes?: Record<string, string>;
+  /** F9: accepted Spec Critic findings by file name, already formatted. */
+  reviewNotes?: Record<string, string[]>;
 }
 
 interface Target {
@@ -68,10 +72,11 @@ function targetsFor(input: PublishInput): Target[] {
       ...(input.delivery ? { delivery: input.delivery } : {}),
       exports: (input.exports ?? []).filter((e) => e.contentType !== 'image/svg+xml').map(({ name, description }) => ({ name, description })),
       relationships: input.relationships ?? [],
+      ...(input.relationshipNotes ? { relationshipNotes: input.relationshipNotes } : {}),
       ...(input.version && input.version > 1 ? { version: input.version } : {}),
       ...((input.exports ?? []).some((e) => e.name === 'erd.svg') ? { erdFile: 'erd.svg' } : {}),
     })),
-    ...[...input.files].sort((a, b) => a.fileName.localeCompare(b.fileName)).map((f) => mk(f.fileName, fileTitle(input.feedName, f), renderFilePage(input.feedName, f))),
+    ...[...input.files].sort((a, b) => a.fileName.localeCompare(b.fileName)).map((f) => mk(f.fileName, fileTitle(input.feedName, f), renderFilePage(input.feedName, f, input.reviewNotes?.[f.fileName]))),
     ...(input.extraPages ?? []).map((p) => mk(p.key, p.title, p.body)),
   ];
 }

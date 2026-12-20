@@ -14,6 +14,7 @@ import { RunHistory } from './RunHistory';
 import { RelationshipsPanel } from './RelationshipsPanel';
 import { SuggestionsPanel } from './SuggestionsPanel';
 import { TestPlanPanel } from './TestPlanPanel';
+import { ReviewPanel } from './ReviewPanel';
 import { DriftPanel } from './DriftPanel';
 import { diffFileSpec, numberItems, renameMap } from '../../../src/drift/diff';
 import type { DriftItem } from '../../../src/domain/drift';
@@ -270,9 +271,10 @@ export function Workspace() {
           </div>
           <SpecGrid spec={current} onChange={(next) => setSpecs((ss) => ss.map((s) => (s.fileName === next.fileName ? next : s)))} />
           <SuggestionsPanel feed={feed} specs={specs} setSpecs={setSpecs} save={save} />
+          <ReviewPanel feed={feed} specs={specs} save={save} />
           <DriftPanel feed={feed} pending={Object.keys(drift).sort().flatMap((f) => drift[f] ?? [])} refreshKey={runsVersion} save={save} />
           <TestPlanPanel feed={feed} revision={runsVersion} save={save} />
-          <RelationshipsPanel specs={specs} relationships={relationships} canDetect={canDetect} onChange={setRelationships} />
+          <RelationshipsPanel specs={specs} relationships={relationships} canDetect={canDetect} onChange={setRelationships} feed={feed} save={save} />
           <PublishPanel feed={feed} revision={revision} save={save} onRun={afterRun} />
           <StoriesPanel feed={feed} revision={revision} save={save} onRun={afterRun} />
           <RunHistory feedId={feed?.feedId ?? null} version={runsVersion} />

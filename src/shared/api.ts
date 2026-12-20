@@ -22,6 +22,8 @@ import type { MemoryEntry } from '../domain/memory';
 export type { MemoryEntry } from '../domain/memory';
 export type { DriftItem, DriftReport } from '../domain/drift';
 export type { Check } from '../rules/checks';
+import type { CriticFinding, RelationshipNote } from '../domain/review';
+export type { CriticFinding, RelationshipNote } from '../domain/review';
 
 export type { FeedMeta, RunRecord, RunRow, RowStatus } from '../domain/feed';
 export type { FileSpec } from '../domain/spec';
@@ -88,6 +90,9 @@ export type SpecSmithApi = {
   decideChangeSummary: (p: { feedId: string; toVersion: number; status: 'accepted' | 'rejected' }) => DriftReport[];
   lookupMemory: (p: { signatures: string[] }) => Record<string, MemoryEntry>;
   searchLibrary: (p: { q: string }) => MemoryEntry[];
+  getReview: (p: { feedId: string }) => { notes: RelationshipNote[]; findings: CriticFinding[] };
+  decideLinkNote: (p: { feedId: string; relationshipId: string; status: 'accepted' | 'rejected' }) => RelationshipNote[];
+  decideFindings: (p: { feedId: string; ids: string[]; status: 'accepted' | 'dismissed' }) => CriticFinding[];
   listTargets: () => Targets;
   spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
   spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;

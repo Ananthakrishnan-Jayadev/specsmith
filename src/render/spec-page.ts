@@ -59,11 +59,15 @@ export interface ParentPageOptions {
   erdFile?: string;
   /** Spec version, shown once the feed has drifted past v1. */
   version?: number;
+  /** F8: accepted Link Scout notes by relationship id. */
+  relationshipNotes?: Record<string, string>;
 }
 
-function relationshipsSection(files: FileSpec[], rels: Relationship[], erdFile?: string): string[] {
+function relationshipsSection(files: FileSpec[], rels: Relationship[], erdFile?: string, notes: Record<string, string> = {}): string[] {
   if (rels.length === 0) return [];
   const table_ = (file: string) => files.find((f) => f.fileName === file)?.tableName.value ?? file;
+  // The Note column only appears once a note is accepted, so older pages render unchanged.
+  const withNotes = rels.some((r) => notes[r.id]);
   const rows = [...rels].sort((a, b) => a.id.localeCompare(b.id)).map((r): Cell[] => {
     const status = r.decision.value === 'accepted' ? 'Confirmed' : r.decision.value === 'rejected' ? 'Rejected' : 'Proposed';
     return [
@@ -71,17 +75,18 @@ function relationshipsSection(files: FileSpec[], rels: Relationship[], erdFile?:
       { text: `${table_(r.toFile)}.${r.toColumn}`, code: true },
       { text: `${(r.overlap * 100).toFixed(1)}%` },
       { text: status, ...(r.decision.source === 'derived' ? { highlight: COLOURS.grey } : {}) },
+      ...(withNotes ? [notes[r.id] ? { text: notes[r.id] ?? '', highlight: COLOURS.purple } : { text: '' }] : []),
     ];
   });
   return [
     heading(2, 'Relationships'),
     ...(erdFile ? [attachedImage(erdFile)] : []),
-    table(['From', 'To', 'Value overlap', 'Status'], rows),
+    table(['From', 'To', 'Value overlap', 'Status', ...(withNotes ? ['Link Scout note'] : [])], rows),
   ];
 }
 
 export function renderParentPage(feedName: string, files: FileSpec[], opts: ParentPageOptions = {}): string {
-  const { delivery, exports = [], relationships = [], erdFile, version } = opts;
+  const { delivery, exports = [], relationships = [], erdFile, version, relationshipNotes } = opts;
   const sorted = [...files].sort((a, b) => a.fileName.localeCompare(b.fileName));
   const rows = sorted.map((f): Cell[] => {
     const st = specStats(f);
@@ -104,7 +109,7 @@ export function renderParentPage(feedName: string, files: FileSpec[], opts: Pare
     ...(delivery
       ? [heading(2, 'Delivery'), `<p>Jira epic: ${delivery.epicUrl ? externalLink(delivery.epicKey, delivery.epicUrl) : delivery.epicKey}</p>`]
       : []),
-    ...relationshipsSection(sorted, relationships, erdFile),
+    ...relationshipsSection(sorted, relationships, erdFile, relationshipNotes),
     ...(exports.length
       ? [heading(2, 'Exports'), paragraph('Generated from this spec and attached to this page. They update automatically when the spec changes.'),
          `<ul>${exports.map((e) => `<li>${attachmentLink(e.name)}: ${escapeXml(e.description)}</li>`).join('')}</ul>`]
@@ -116,7 +121,8 @@ export function renderParentPage(feedName: string, files: FileSpec[], opts: Pare
   ].join('');
 }
 
-export function renderFilePage(feedName: string, spec: FileSpec): string {
+/** reviewNotes: accepted Spec Critic findings (F9), advisory text only. */
+export function renderFilePage(feedName: string, spec: FileSpec, reviewNotes: string[] = []): string {
   const cols = [...spec.columns].sort((a, b) => a.position - b.position);
   const pk = cols.find((c) => c.primaryKey.value);
   const rows = cols.map((c: ColumnSpec): Cell[] => [
@@ -140,6 +146,9 @@ export function renderFilePage(feedName: string, spec: FileSpec): string {
   const findings = allFindings(spec);
   if (findings.length > 0) {
     parts.push(heading(2, 'Open findings'), bulletList(findings.map((f) => `[${f.severity}] ${f.column ? `${f.column}: ` : ''}${f.message}`)));
+  }
+  if (reviewNotes.length > 0) {
+    parts.push(heading(2, 'Review notes'), paragraph('Advisory findings from the Spec Critic agent, accepted by a reviewer. They do not change the spec above.'), bulletList(reviewNotes));
   }
   parts.push(heading(3, 'Legend'), legend());
   return parts.join('');

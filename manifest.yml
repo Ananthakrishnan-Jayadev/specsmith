@@ -61,6 +61,24 @@ modules:
       actions:
         - get-drift-report
         - save-change-summary
+    - key: specsmith-link-scout
+      name: SpecSmith Link Scout
+      description: Explains and ranks the relationship (foreign key) candidates SpecSmith's rules found. Notes wait for human review; it never adds candidates.
+      prompt: resource:prompts;link-scout.md
+      conversationStarters:
+        - Explain the relationship candidates of my SpecSmith feed
+      actions:
+        - get-relationship-candidates
+        - save-relationship-notes
+    - key: specsmith-spec-critic
+      name: SpecSmith Spec Critic
+      description: Reviews a SpecSmith spec for descriptions that contradict the type or name, inconsistent wording and missing context. Findings only; they wait for human review.
+      prompt: resource:prompts;spec-critic.md
+      conversationStarters:
+        - Review the spec of my SpecSmith feed
+      actions:
+        - get-spec-for-review
+        - save-findings
   rovo:mcp:
     - key: specsmith-mcp
       name: SpecSmith
@@ -170,6 +188,68 @@ modules:
           type: string
           required: true
           description: Plain-text impact summary; every sentence cites item IDs like [D1]
+    - key: get-relationship-candidates
+      name: Get SpecSmith relationship candidates
+      function: agentRelationships
+      actionVerb: GET
+      description: >
+        Returns the relationship (foreign key) candidates SpecSmith's rules found for a feed, with
+        overlap statistics and facts for the involved columns (never sample values).
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID shown in the app
+    - key: save-relationship-notes
+      name: Save SpecSmith relationship notes
+      function: agentLinkNotes
+      actionVerb: CREATE
+      description: >
+        Saves notes on relationship candidates as PENDING for human review. Code checks each note
+        refers to a candidate the rules found. Nothing changes in the spec, Confluence or Jira.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID
+        notes:
+          title: Notes
+          type: string
+          required: true
+          description: 'JSON array of {"relationshipId","note","confidence"}; confidence is high, medium or low'
+    - key: get-spec-for-review
+      name: Get SpecSmith spec for review
+      function: agentSpecReview
+      actionVerb: GET
+      description: >
+        Returns extracted facts for every column of a SpecSmith feed, including descriptions
+        (names, types, shapes, counts; never sample values), for a soft review.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID shown in the app
+    - key: save-findings
+      name: Save SpecSmith review findings
+      function: agentFindings
+      actionVerb: CREATE
+      description: >
+        Saves review findings as PENDING for human review. Findings are advisory and never change
+        spec values. Code checks every finding names a real file and column.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: true
+          description: The SpecSmith Feed ID
+        findings:
+          title: Findings
+          type: string
+          required: true
+          description: 'JSON array of {"file","column","severity","message"}; column may be null; severity is info or warning'
     - key: ping
       name: Ping SpecSmith
       function: pingFunction
@@ -205,6 +285,14 @@ modules:
       handler: index.getDriftReport
     - key: agentSummary
       handler: index.saveChangeSummary
+    - key: agentRelationships
+      handler: index.getRelationshipCandidates
+    - key: agentLinkNotes
+      handler: index.saveRelationshipNotes
+    - key: agentSpecReview
+      handler: index.getSpecForReview
+    - key: agentFindings
+      handler: index.saveFindings
     - key: resolver
       handler: index.handler
 permissions:
