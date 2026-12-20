@@ -61,11 +61,29 @@ modules:
       actions:
         - get-drift-report
         - save-change-summary
+    - key: specsmith-concierge
+      name: SpecSmith Concierge
+      description: Read-only answers about the data feeds SpecSmith has documented, citing feed and table.column. Changes nothing.
+      prompt: resource:prompts;concierge.md
+      conversationStarters:
+        - Which feeds hold date of birth?
+        - What feeds has SpecSmith documented?
+      actions:
+        - search-columns
+        - get-feed-spec
+        - list-feeds
   rovo:mcp:
     - key: specsmith-mcp
       name: SpecSmith
       tools:
         - ping
+        # Read-only tools only. save-* actions are never exposed over MCP.
+        - search-columns
+        - get-feed-spec
+        - list-feeds
+        - get-feed-columns
+        - get-test-checks
+        - get-drift-report
   action:
     - key: get-feed-columns
       name: Get SpecSmith feed columns
@@ -170,6 +188,49 @@ modules:
           type: string
           required: true
           description: Plain-text impact summary; every sentence cites item IDs like [D1]
+    - key: search-columns
+      name: Search SpecSmith spec library
+      function: libSearch
+      actionVerb: GET
+      description: >
+        Searches approved column definitions across all SpecSmith feeds by plain words (e.g. "date of
+        birth"). Returns description, classification and the feed, table and column of each. No sample values.
+      inputs:
+        query:
+          title: Query
+          type: string
+          required: true
+          description: Words to search for in column names, descriptions and classifications
+    - key: get-feed-spec
+      name: Get SpecSmith feed spec
+      function: libFeedSpec
+      actionVerb: GET
+      description: >
+        Returns one SpecSmith feed's version, files, published space and column facts (types, classification,
+        descriptions, shapes, counts; no sample values). Give feedId or the exact feed name.
+      inputs:
+        feedId:
+          title: Feed ID
+          type: string
+          required: false
+          description: The SpecSmith Feed ID, e.g. fmwvnlhbtyvdz
+        feedName:
+          title: Feed name
+          type: string
+          required: false
+          description: Exact feed name (case-insensitive), used when no feedId is given
+    - key: list-feeds
+      name: List SpecSmith feeds
+      function: libListFeeds
+      actionVerb: GET
+      description: >
+        Lists the feeds SpecSmith has documented: Feed ID, name, files, version and published Confluence space.
+      inputs:
+        query:
+          title: Name filter
+          type: string
+          required: false
+          description: Optional text the feed name must contain
     - key: ping
       name: Ping SpecSmith
       function: pingFunction
@@ -205,6 +266,12 @@ modules:
       handler: index.getDriftReport
     - key: agentSummary
       handler: index.saveChangeSummary
+    - key: libSearch
+      handler: index.searchColumns
+    - key: libFeedSpec
+      handler: index.getFeedSpec
+    - key: libListFeeds
+      handler: index.listFeeds
     - key: resolver
       handler: index.handler
 permissions:

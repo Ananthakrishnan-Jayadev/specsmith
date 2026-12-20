@@ -6,3 +6,4 @@ export { ping } from './actions/ping';
 export { handler } from './resolvers';
 export { spikeConsumer } from './spikes/queue';
 export { getFeedColumns, saveSuggestions, getTestChecks, saveTestWording, getDriftReport, saveChangeSummary } from './actions/agent-actions';
+export { searchColumns, getFeedSpec, listFeeds } from './actions/library-actions';

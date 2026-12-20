@@ -3,6 +3,8 @@
 !README.md
 # Agent prompts are loaded by the manifest, so they ship with the code
 !prompts/*.md
+# MCP skill file for external clients (F17)
+!skill/SKILL.md
 docs/
 .claude/
 
