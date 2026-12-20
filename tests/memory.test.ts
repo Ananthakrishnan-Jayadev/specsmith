@@ -45,3 +45,11 @@ describe('spec memory (F14)', () => {
     expect(twice['city|text']?.uses).toHaveLength(1);
   });
 });
+
+describe('approvedColumns', () => {
+  it('counts only columns with a person-approved description or classification', async () => {
+    const { approvedColumns } = await import('../src/memory/library');
+    expect(approvedColumns([demoSpec('v1', 'customers.csv')])).toBe(0);
+    expect(approvedColumns([approved()])).toBe(2);
+  });
+});

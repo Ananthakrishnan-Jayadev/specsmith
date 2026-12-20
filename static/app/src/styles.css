@@ -99,7 +99,7 @@ label.button { display: inline-block; }
 .cell-tbd { background: var(--ss-tbd-bg); box-shadow: inset 3px 0 0 var(--ss-tbd-border); }
 .cell-button { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 6px; align-items: flex-start; width: 100%; min-height: 28px; padding: 4px; border-radius: 3px; cursor: pointer; }
 .cell-button:hover, .cell-button:focus-visible { background: var(--ss-subtle); outline: none; }
-.cell-value { min-width: 0; overflow-wrap: anywhere; }
+.cell-value { min-width: 0; overflow-wrap: break-word; } /* not 'anywhere': that lets narrow tables crush cells to one character wide */
 .cell input, .cell select { width: 100%; min-width: 140px; padding: 4px; font: inherit; font-size: 13px; }
 .input-error { border: 1px solid var(--ss-danger); outline-color: var(--ss-danger); }
 .badge { flex: none; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 3px; line-height: 16px; text-transform: uppercase; letter-spacing: 0.02em; }
@@ -112,6 +112,7 @@ label.button { display: inline-block; }
 .loz { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: var(--ss-subtle); white-space: nowrap; }
 .loz-pii { background: var(--ds-background-warning, #fff7d6); color: var(--ds-text-warning, #a54800); }
 .loz-pci { background: var(--ds-background-danger, #ffeceb); color: var(--ss-danger); }
+.grid td.key-cell { width: 1%; white-space: nowrap; }
 .key-toggle { display: flex; gap: 6px; align-items: center; padding: 6px 4px; cursor: pointer; }
 td.profile { font-size: 11px; color: var(--ss-muted); padding: 4px 8px; min-width: 180px; }
 td.profile span { display: block; }

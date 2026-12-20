@@ -101,7 +101,7 @@ export function SpecGrid({ spec, onChange }: { spec: FileSpec; onChange: (s: Fil
                     parse={parseType} placeholder="e.g. string(20), decimal(10,2)" onSave={e.type} />
                   <EditableCell field={c.nullable} display={(v) => (v === null ? 'TBD' : v ? 'Yes' : 'No')} toText={(v) => (v === null ? '' : v ? 'yes' : 'no')}
                     parse={parseYesNo} options={yesNo} onSave={e.nullable} />
-                  <td className="cell">
+                  <td className="cell key-cell">
                     <label className="key-toggle" title={c.primaryKey.evidence}>
                       <input type="radio" name={`pk-${spec.fileName}`} checked={c.primaryKey.value} onChange={() => onChange(setPrimaryKey(spec, c.sourceName))} />
                       {c.primaryKey.value && <SourceBadge source={c.primaryKey.source} evidence={c.primaryKey.evidence} />}

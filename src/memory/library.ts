@@ -17,6 +17,14 @@ export function signatureOf(c: ColumnSpec): string | null {
   return t ? `${c.targetName.value}|${FAMILY[t]}` : null;
 }
 
+/** Columns whose description or classification a person approved (what the library remembers). */
+export function approvedColumns(files: FileSpec[]): number {
+  return files.reduce((n, f) => n + f.columns.filter((c) => signatureOf(c) && isApproved(c)).length, 0);
+}
+
+const isApproved = (c: ColumnSpec) =>
+  (APPROVED.includes(c.description.source) && !!c.description.value) || (APPROVED.includes(c.pii.source) && !!c.pii.value);
+
 export function indexFeed(lib: Library, feed: { feedId: string; name: string }, files: FileSpec[], now: string): Library {
   const next: Library = { ...lib };
   for (const f of files) {

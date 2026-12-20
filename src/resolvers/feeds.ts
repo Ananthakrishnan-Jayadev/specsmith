@@ -24,7 +24,8 @@ import type { TestWording } from '../domain/test-plan';
 import type { DriftItem, DriftReport } from '../domain/drift';
 import { changePageKey, changePageTitle, renderChangePage } from '../render/change-page';
 import { withChangeStories } from '../drift/stories';
-import { indexFeed, searchLibrary as search } from '../memory/library';
+import { approvedColumns, indexFeed, searchLibrary as search } from '../memory/library';
+import type { RunRow } from '../domain/feed';
 import type { MemoryEntry } from '../domain/memory';
 
 export const TEST_PLAN_PAGE = '__test-plan__';
@@ -121,12 +122,15 @@ export async function publishFeed(
     { dryRun: p.dryRun },
   );
   // Only record links when something was actually published (a fully failed run must not lock the space).
-  if (!p.dryRun && result.links && (result.links.parent || Object.keys(result.links.pages).length > 0)) {
+  const published = !p.dryRun && !!result.links && (!!result.links.parent || Object.keys(result.links.pages).length > 0);
+  if (published && result.links) {
     const latest = (await r.get(meta.feedId)) ?? meta;
     await r.put({ ...latest, confluence: result.links, updatedAt: now() });
-    // F14: a clean publish is the approval point; remember human-approved values for other feeds.
-    if (result.rows.every((x) => x.status !== 'failed')) await r.putLibrary(indexFeed(await r.getLibrary(), meta, files, now()));
   }
+  // F14: a clean publish is the approval point; remember human-approved values for other feeds.
+  const clean = result.rows.every((x) => x.status !== 'failed');
+  if (published && clean && approvedColumns(files) > 0) await r.putLibrary(indexFeed(await r.getLibrary(), meta, files, now()));
+  result.rows.push(libraryRow(approvedColumns(files), p.dryRun, published && clean));
   const run: RunRecord = {
     runId: `${meta.feedId}-${Date.parse(startedAt).toString(36)}`,
     feedId: meta.feedId,
@@ -140,6 +144,15 @@ export async function publishFeed(
   };
   await r.addRun(run);
   return run;
+}
+
+/** Tells the reviewer what the spec library did. Never counts as a write, so it can't enable Approve on its own. */
+function libraryRow(n: number, dryRun: boolean, indexed: boolean): RunRow {
+  const base = { target: 'Spec library', action: 'skip' as const, status: 'skipped' as const };
+  if (n === 0) return { ...base, message: 'Nothing to remember yet: only values a person set or accepted from an agent are reused in other feeds.' };
+  if (dryRun) return { ...base, message: `Will remember ${n} approved column(s) for reuse in other feeds when this publish succeeds.` };
+  if (!indexed) return { ...base, message: `Not updated: ${n} approved column(s) will be remembered once a publish finishes with no failed rows.` };
+  return { target: 'Spec library', action: 'update', status: 'updated', message: `Remembered ${n} approved column(s) for reuse in other feeds.` };
 }
 
 export async function planFeedStories(
