@@ -57,6 +57,25 @@ Intake → Spec → Enrich (AI) → Review & sign-off → Deliver (Jira) → Tes
 - **Rovo** enabled on the site for the AI agents. This is optional, because the app works without it.
 - A Jira project that has **Epic** and **Story** (or Task) issue types. A team-managed Scrum project works out of the box.
 
+## Try it (judges)
+
+1. Open the **[SpecSmith installation link](INSTALL_LINK)** and install it on your site for **Confluence and Jira** (pick the same site for both).
+2. Create a Confluence space and a team-managed Scrum project in Jira, or use existing ones.
+3. Download the demo CSVs from [`demo-data/retail-accounts/`](demo-data/retail-accounts/) (`v1/` and `v2/`).
+
+**A 5-minute walkthrough:**
+
+1. **Confluence → Apps → SpecSmith.** Drop the four `v1` CSVs. The spec grid appears; yellow cells are TBD.
+2. *(Rovo sites)* In **AI suggestions**, click **Ask the Describer**, let it finish in Rovo Chat, then **Check for new suggestions** and accept a few. Do the same with the **PII Classifier**.
+3. Name the feed, then under **Publish** pick your space → **Preview (dry run)** → **Approve & publish**. Open the parent page link: spec pages, ER diagram, export pack and test plan.
+4. Under **Plan the delivery in Jira**, pick your project → **Preview** → **Approve**. An Epic, stories and one test issue per table are created and linked to the spec.
+5. In **Review and sign-off**, send each file for review, approve them all, then move the sign-off story to Done.
+6. Drop the four **`v2`** CSVs onto the same feed. The **Schema drift** panel shows the rename, the new PII column, the dropped column and the widened type. Save and publish again to get a change page and change stories.
+7. Start a new feed with any CSV that shares a column name: approved definitions are pre-filled as `reused`.
+8. *(Rovo sites)* In Rovo Chat, ask the **SpecSmith Concierge** "Which feeds hold date of birth?".
+
+Without Rovo, steps 2 and 8 are skipped and everything else works; unfilled fields stay TBD.
+
 ## Development setup
 
 You need Node.js **24.22 or newer** (required by Forge CLI 15) and an Atlassian account.
