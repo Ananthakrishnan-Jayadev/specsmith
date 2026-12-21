@@ -1,6 +1,7 @@
 # --- Planning / Claude docs: local only (only README.md is tracked) ---
 *.md
 !README.md
+!PRIVACY.md
 # Agent prompts are loaded by the manifest, so they ship with the code
 !prompts/*.md
 # MCP skill file for external clients (F17)

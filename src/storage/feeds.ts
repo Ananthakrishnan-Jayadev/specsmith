@@ -67,7 +67,7 @@ export class FeedRepo {
     const ids = (await this.kv.get<string[]>(INDEX)) ?? [];
     await this.kv.set(INDEX, ids.filter((id) => id !== feedId));
     await this.kv.delete(feedKey(feedId));
-    // shortcut: run log entries (run:<id>:*) are left behind; small and PII-free. Clean up if storage use matters.
+    // shortcut: run log entries (run:<id>:*) are left behind; they hold account IDs (see PRIVACY.md). Clean up if storage use matters.
   }
 
   async getSuggestions(feedId: string): Promise<Suggestion[]> {
