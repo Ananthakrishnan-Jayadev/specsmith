@@ -41,6 +41,7 @@ export function SignoffPanel(props: { feed: FeedMeta | null; revision: number; s
       setView(await api('setSignoff', { feedId: saved.feedId, file, state, reviewer: d.reviewer, note: d.note }));
       setDrafts(({ [file]: _done, ...rest }) => rest);
       setChanges((n) => n + 1);
+      onRun(); // refresh the feed summary
     } catch (e) {
       setError(errText(e));
     } finally {

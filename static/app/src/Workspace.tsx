@@ -17,6 +17,7 @@ import { TestPlanPanel } from './TestPlanPanel';
 import { ReviewPanel } from './ReviewPanel';
 import { DriftPanel } from './DriftPanel';
 import { SignoffPanel } from './SignoffPanel';
+import { FeedSummary } from './FeedSummary';
 import { diffFileSpec, numberItems, renameMap } from '../../../src/drift/diff';
 import type { DriftItem } from '../../../src/domain/drift';
 import { applyMemory, signatureOf } from '../../../src/memory/library';
@@ -252,8 +253,13 @@ export function Workspace() {
         </ul>
       )}
 
+      {specs.length === 0 && files.length === 0 && (
+        <p className="muted empty-hint">No files yet. Drop the CSV extracts of one feed above, or open a saved feed.</p>
+      )}
+
       {specs.length > 0 && current && (
         <>
+          <FeedSummary feed={feed} specs={specs} />
           <div className="tabs" role="tablist">
             {specs.map((s) => {
               const st = specStats(s);
