@@ -5,7 +5,7 @@ import { callProduct, describeError } from '../platform/product-api';
 interface SpaceList { results: { id: string; key: string; name: string }[] }
 interface ProjectPage { values: { id: string; key: string; name: string; style?: string }[] }
 
-/** Lists Confluence spaces and Jira projects the user can see, for the spike pickers. */
+/** Lists Confluence spaces and Jira projects the user can see, for the space and project pickers. */
 export async function listTargets(): Promise<Targets> {
   const errors: string[] = [];
   const [spaces, projects] = await Promise.all([

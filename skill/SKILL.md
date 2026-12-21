@@ -17,7 +17,6 @@ SpecSmith documents data feeds (CSV extracts). It profiles each file, builds a c
 | `get-feed-columns` | `feedId`, optional `onlyTbd` (`description` or `pii`) | Column facts for a feed, optionally only those still TBD |
 | `get-test-checks` | `feedId` | The data checks SpecSmith's rules chose (checkId, type, table, column, expected) |
 | `get-drift-report` | `feedId` | The latest schema-drift report: items D1, D2, … with table, column, kind, before, after, severity |
-| `ping` | optional `message` | Connectivity test |
 
 Errors come back as `{ "error": "..." }` text; report them as they are.
 

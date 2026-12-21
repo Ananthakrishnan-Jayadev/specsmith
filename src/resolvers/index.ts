@@ -1,11 +1,7 @@
 import { makeResolver } from '@forge/resolver';
 import type { SpecSmithApi } from '../shared/api';
 import { buildAppInfo } from './app-info';
-import { listTargets } from '../spikes/targets';
-import { spikeConfluence } from '../spikes/confluence';
-import { spikeJira } from '../spikes/jira';
-import { spikeStorage } from '../spikes/storage';
-import { queueStatus, startQueueSpike } from '../spikes/queue';
+import { listTargets } from './targets';
 import { getSignoff, setSignoff, completeSignoff, lookupMemory, searchLibrary, decideSuggestions, decideTestWording, getTestPlan, recordDrift, getDrift, decideChangeSummary, deleteFeed, getFeed, listFeeds, listSuggestions, listRuns, planFeedStories, publishFeed, saveFeed, saveFile } from './feeds';
 import { getStatus } from './status';
 import { getReview, decideLinkNote, decideFindings } from './agents';
@@ -48,9 +44,4 @@ export const handler = makeResolver<SpecSmithApi>({
   getReview: ({ payload }) => getReview(payload),
   decideLinkNote: ({ payload }) => decideLinkNote(payload),
   decideFindings: ({ payload }) => decideFindings(payload),
-  spikeConfluence: ({ payload, context }) => spikeConfluence(payload.spaceKey, payload.dryRun, siteUrlOf(context)),
-  spikeJira: ({ payload, context }) => spikeJira(payload.projectKey, payload.dryRun, payload.pageUrl, siteUrlOf(context)),
-  spikeStorage: () => spikeStorage(),
-  spikeQueueStart: ({ payload }) => startQueueSpike(payload.events, payload.longSleepSeconds),
-  spikeQueueStatus: ({ payload }) => queueStatus(payload.jobId),
 });

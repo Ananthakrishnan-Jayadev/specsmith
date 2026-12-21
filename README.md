@@ -7,8 +7,6 @@ SpecSmith is an [Atlassian Forge](https://developer.atlassian.com/platform/forge
 > **AI drafts, rules decide, humans approve.**
 > Anything that can be decided by rules is decided by rules. Rovo agents only fill the gaps, every AI suggestion is reviewed before it's used, and every write to Confluence or Jira is previewed with a dry run first.
 
-> **Status: early development.** The platform foundations are built and verified: Confluence and Jira writes, storage, background jobs, Rovo agents and MCP tools. The product features below are being built now. See [Roadmap](#roadmap).
-
 ---
 
 ## Why
@@ -41,7 +39,8 @@ Intake → Spec → Enrich (AI) → Review & sign-off → Deliver (Jira) → Tes
 | **Schema drift** | Upload v2 of a feed to see added, removed and renamed columns, type and PII changes. SpecSmith versions the spec, raises change stories and re-plans only the affected tests. |
 | **Reuse** | Column definitions approved for one feed pre-fill matching columns in the next. |
 | **Sign-off** | Per-file review states, with the sign-off story moved forward automatically when every file is approved. |
-| **MCP tools** | Read-only and plan-only tools for external AI clients through Rovo MCP. MCP never writes directly. |
+| **Status everywhere** | A "SpecSmith status" Confluence macro and a Jira issue panel show version, sign-off, TBD %, PII, test coverage and drift. |
+| **MCP tools and Concierge** | Read-only tools for external AI clients through Rovo MCP, a `skill/SKILL.md` for them, and a Concierge agent that answers "which feeds hold date of birth?". Nothing that writes is exposed. |
 
 ## How it stays safe
 
@@ -133,6 +132,44 @@ Calls to Confluence and Jira are retried automatically on rate limits (HTTP 429)
 
 On the published pages, **yellow** means TBD, **grey** means derived by rules and not yet confirmed by a person, **purple** means an AI suggestion a reviewer accepted, and **no colour** means set by a person or by configuration.
 
+### AI agents
+
+SpecSmith ships seven narrow Rovo agents. Each one reads extracted facts through a Forge action (never raw rows or page content) and saves its output through another action, where code validates it. Saved output is **pending** until someone accepts it in the app. With Rovo off, the panels simply hide their "Ask" buttons.
+
+| Agent | Drafts | Checked in code |
+|---|---|---|
+| Describer | Business descriptions for TBD columns | Length, no control characters or injection patterns, TBD fields only |
+| PII Classifier | PII / PCI / none, with a masking category and cited evidence | Classification and category from fixed lists, evidence required |
+| Test Designer | Plain-language wording for the checks the rules chose | Only existing check ids; it cannot add or remove checks |
+| Change Analyst | An impact summary of a schema drift | Every sentence must cite a real drift item (`[D1]`) |
+| Link Scout | Notes ranking the relationship candidates | Only relationships the rules found |
+| Spec Critic | Soft findings (vague names, contradictions, missing context) | Real file and column; advisory only, never changes a value |
+| Concierge | Answers about documented feeds, citing `feed · table.column` | Read-only tools only |
+
+Open a feed, click **Ask the …** in a panel, let the agent work in Rovo Chat, then click **Check for new suggestions** (or notes / findings / wording) and accept or reject each one. Accepted AI values are shown purple, and they can never overwrite a value set by a person or a rule.
+
+### Masking and test plan
+
+Every PII or PCI classification carries a category (`email`, `card_number`, …). `config/masking-policy.json` maps each category to a treatment per zone (raw / curated / analytics: keep, hash, tokenize, redact, truncate or drop). The grid and the spec pages show the masking for each column, and a sensitive column without a policy is a blocking finding.
+
+The **Test plan** panel lists every check the rules chose: type, length, nullability, keys, relationships and masking. Publishing adds a test plan page with a traceability matrix (column → checks → Jira test issue), and planning stories adds one test issue per table.
+
+### Schema drift and versions
+
+Open a saved feed and drop in the new extracts. SpecSmith compares them with the saved spec and lists every change: columns added, removed or renamed (matched by name and profile), type, length, nullability and PII changes, each rated breaking, review or info. Saving bumps the spec version, keeps every human decision (across renames too), and the next publish adds a change page. Planning stories adds one change story per affected table. The Change Analyst can draft an impact summary that cites the drift items.
+
+### Reuse
+
+When a feed is published with no failures, every column a person approved goes into the **spec library**. Uploading a new feed pre-fills columns with the same name and type family from the library (shown as `reused`, below user and config in precedence). The **Spec library** panel searches it.
+
+### Status macro and Jira panel
+
+In a SpecSmith page, type `/SpecSmith status` to insert a live card: version, sign-off, TBD %, PII and PCI counts, test coverage and drift. On a Jira issue SpecSmith created, the **SpecSmith** issue panel shows the same card. On anything SpecSmith did not create, both say so instead of guessing.
+
+### MCP and the Concierge
+
+The `specsmith-mcp` module exposes six read-only tools (`search-columns`, `get-feed-spec`, `list-feeds`, `get-feed-columns`, `get-test-checks`, `get-drift-report`) to Rovo agents and, once an admin enables it, to external MCP clients. Give such a client [`skill/SKILL.md`](skill/SKILL.md) to explain the tools. No tool can write.
+
 ## Demo data
 
 `demo-data/retail-accounts/` holds a synthetic **Retail Accounts** feed: `customers`, `accounts`, `transactions` and `cards` (about 4,900 rows in total) in two versions. Everything is fake and deterministic, so you can regenerate it with `npm run demo-data`.
@@ -161,6 +198,9 @@ All deterministic rules read their settings from `config/`:
 | `pii.json` | PII and PCI categories: name keywords plus content signals (email shape, Luhn-valid numbers, IPs, phone and postal shapes) |
 | `lint.json` | the severity of each spec check, or `off` |
 | `story-templates.json` | the Epic and story templates (placeholders like `{feedName}` and `{tbdCount}`), issue-type names, story-point field names, and dependencies |
+| `masking-policy.json` | zones, treatments and the masking treatment per PII/PCI category |
+| `test-plan.json` | test issue grouping and the maximum checks per issue |
+| `guardrails.json` | per-agent limits: lengths, counts and forbidden patterns |
 
 Every derived value records its **evidence**, for example *"rule card_number: name contains "card_no"; 100.0% of values match luhnCard pattern"*. Rules never mark a column as non-PII; that is left `tbd` for a human or the PII Classifier agent to decide.
 
@@ -170,10 +210,10 @@ Every derived value records its **evidence**, for example *"rule card_number: na
 Browser (Custom UI, React)                  Forge backend                       Atlassian
 CSV → profiler (web worker) ──invoke──► resolvers → rules engine → spec store (KVS)
           raw data stays here                │
-Review / approve ─────────────invoke──► gatekeeper ─► queue ─► Confluence / Jira (asUser)
+Review / approve ─────────────invoke──► gatekeeper ─────────► Confluence / Jira (asUser)
                                              └─► run log
 Rovo agents ─► actions (facts only) ─► guardrails ─► pending suggestions ─► human review
-External AI clients ─► Rovo MCP ─► read-only / plan-only tools
+External AI clients ─► Rovo MCP ─► read-only tools
 ```
 
 ```
@@ -182,13 +222,24 @@ src/
   shared/           API contract shared by UI and backend (compile-time checked)
   domain/           profile and spec types (every spec field carries its source)
   profile/          streaming column profiler (runs in the browser)
-  rules/            pure rule functions (precedence, types, keys, naming, PII hints, lint)
+  rules/            pure rule functions (precedence, types, keys, naming, PII hints, masking, lint)
+  guardrails/       validation of every agent output
+  agents/           the facts agents may see
+  testplan/         test wording and test stories
+  drift/            schema diff, rename matching, change stories
+  memory/           the spec library (reuse)
+  signoff/          review state machine
+  status/           status card for the macro and issue panel
+  storage/          Forge KVS repositories
+  stories/          Jira story planning
+  exporters/        DDL, dbt, data contract, JSON Schema, SQL checks
   spec/             build a spec from profiles; merge without overriding human edits
   gatekeeper/       write planning: create / update / skip / fail closed
   render/           Confluence storage format and Jira ADF builders
   platform/         product API wrapper (asUser), multipart builder
   resolvers/        Custom UI backend
-  actions/          Rovo action handlers
+  actions/          Rovo action handlers (facts out, validated drafts in)
+skill/              SKILL.md for MCP clients
 static/app/         React Custom UI (Vite)
 config/             rule settings (JSON)
 demo-data/          synthetic demo feed generator and CSVs
@@ -212,18 +263,18 @@ Each scope is the one Atlassian's OpenAPI spec lists for an endpoint SpecSmith c
 
 ## Roadmap
 
-- [x] Platform foundations: Custom UI with a typed backend, Rovo agent and actions, MCP tool, Confluence and Jira writes, storage, background jobs
+- [x] Platform foundations: Custom UI with a typed backend, Rovo agents and actions, MCP tools, Confluence and Jira writes, storage
 - [x] Rules engine and column profiler (config-driven, tested on the demo feed)
 - [x] Intake UI: upload, profiling in a web worker, spec grid with source badges and inline editing
 - [x] Spec editor and Confluence publishing with dry run (idempotent, fails closed on outside edits, run history)
 - [x] Gatekeeper, Jira story planner and run history
 - [x] Export pack: DDL, dbt `schema.yml`, data contract, JSON Schema, SQL checks (attached to the spec, golden-file tested)
 - [x] Relationship detection and ER diagram
-- [ ] Rovo agent crew, guardrails and the suggestion review panel
-- [ ] Test design and traceability
-- [ ] Review and sign-off workflow
-- [ ] Schema drift detection and spec versioning
-- [ ] Cross-feed reuse, status macro, Jira issue panel and MCP tools
+- [x] Rovo agent crew, guardrails and the suggestion review panel
+- [x] Test design and traceability
+- [x] Review and sign-off workflow
+- [x] Schema drift detection and spec versioning
+- [x] Cross-feed reuse, status macro, Jira issue panel and MCP tools
 
 ## License
 

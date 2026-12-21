@@ -1,5 +1,4 @@
 # SpecSmith - Atlassian Forge app
-# Spike modules (ping agent/action, spike consumer) are removed before submission.
 modules:
   confluence:globalPage:
     - key: specsmith-home
@@ -25,22 +24,6 @@ modules:
       resolver:
         function: resolver
   rovo:agent:
-    - key: specsmith-ping-agent
-      name: SpecSmith Ping
-      description: Spike S1 - verifies that a SpecSmith Rovo agent can call a Forge action.
-      prompt: >
-        You are a connectivity test agent for the SpecSmith Forge app.
-
-        When the user says "ping" (or asks you to test the connection), call the
-        ping action, passing along any message the user gave.
-
-        Reply with exactly what the action returned: the reply, the server time and
-        the echoed message. If the action fails, say so and show the error. Never
-        invent a response.
-      conversationStarters:
-        - ping
-      actions:
-        - ping
     - key: specsmith-describer
       name: SpecSmith Describer
       description: Suggests short business descriptions for the TBD columns of a SpecSmith feed. Suggestions wait for human review.
@@ -110,7 +93,6 @@ modules:
     - key: specsmith-mcp
       name: SpecSmith
       tools:
-        - ping
         # Read-only tools only. save-* actions are never exposed over MCP.
         - search-columns
         - get-feed-spec
@@ -327,29 +309,7 @@ modules:
           type: string
           required: true
           description: 'JSON array of {"file","column","severity","message"}; column may be null; severity is info or warning'
-    - key: ping
-      name: Ping SpecSmith
-      function: pingFunction
-      actionVerb: GET
-      description: >
-        Connectivity test. Returns "pong", the server time and the optional message
-        that was sent.
-      inputs:
-        message:
-          title: Message
-          type: string
-          required: false
-          description: Optional text to echo back.
-  consumer:
-    - key: specsmith-spike-consumer
-      queue: specsmith-spike
-      function: spikeConsumerFn
   function:
-    - key: spikeConsumerFn
-      handler: index.spikeConsumer
-      timeoutSeconds: 900
-    - key: pingFunction
-      handler: index.ping
     - key: agentFacts
       handler: index.getFeedColumns
     - key: agentSave

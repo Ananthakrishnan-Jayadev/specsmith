@@ -102,9 +102,4 @@ export type SpecSmithApi = {
   decideLinkNote: (p: { feedId: string; relationshipId: string; status: 'accepted' | 'rejected' }) => RelationshipNote[];
   decideFindings: (p: { feedId: string; ids: string[]; status: 'accepted' | 'dismissed' }) => CriticFinding[];
   listTargets: () => Targets;
-  spikeConfluence: (p: { spaceKey: string; dryRun: boolean }) => SpikeReport;
-  spikeJira: (p: { projectKey: string; dryRun: boolean; pageUrl: string | null }) => SpikeReport;
-  spikeStorage: () => SpikeReport;
-  spikeQueueStart: (p: { events: number; longSleepSeconds: number }) => { jobId: string };
-  spikeQueueStatus: (p: { jobId: string }) => QueueStatus;
 };
